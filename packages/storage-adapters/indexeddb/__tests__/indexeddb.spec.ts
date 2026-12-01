@@ -144,7 +144,21 @@ class FakeDB {
 
   transaction(name: string) {
     if (!this.storeMap.has(name)) this.createObjectStore(name)
-    return { objectStore: () => this.storeMap.get(name) as FakeStore } as any
+    const events = new EventTarget()
+    let isAborted = false
+    const transaction = {
+      error: null,
+      objectStore: () => this.storeMap.get(name) as FakeStore,
+      addEventListener: events.addEventListener.bind(events),
+      abort: () => {
+        isAborted = true
+        events.dispatchEvent(new Event('abort'))
+      },
+    }
+    setTimeout(() => {
+      if (!isAborted) events.dispatchEvent(new Event('complete'))
+    }, 0)
+    return transaction as any
   }
 
   close() {}

@@ -50,6 +50,14 @@ the store belonging to a collection. Each key of `schema` is a store name and
 must match the name you give the collection; its value lists the fields to
 index inside that store.
 
+### Write completion and grouping
+
+Concurrent writes to one store are grouped into one transaction, preserving call
+order across puts, deletions and clears. Their promises resolve only when that
+transaction commits. An abort rejects every write in the group. Reads and teardown
+wait for preceding writes to settle, and subsequent writes remain usable after a
+failure. Separate stores keep separate write queues.
+
 ### Parameters
 
 - `options` - An `IndexedDBOptions` object (exported as a type from `@signaldb/indexeddb`):
