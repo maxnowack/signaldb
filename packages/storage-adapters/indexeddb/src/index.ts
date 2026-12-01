@@ -1,4 +1,5 @@
 import { createStorageAdapter, serializeValue } from '@signaldb/core'
+import createWriteQueue from './createWriteQueue'
 
 /**
  * Opens the IndexedDB database and creates the object store if it doesn't exist.
@@ -73,6 +74,8 @@ export type IndexedDBOptions = {
 
 /**
  * Prepares an IndexedDB storage adapter for SignalDB with the specified options.
+ * Concurrent writes to a store share an ordered transaction and resolve only after commit.
+ * If the transaction aborts, every write in that group rejects.
  * @param options - Configuration options for the IndexedDB adapter.
  * @param options.databaseName - The name of the IndexedDB database. Defaults to 'signaldb'.
  * @param options.version - The version of the database schema.
@@ -155,10 +158,12 @@ function createIndexedDBAdapter<
   T extends { id: I } & Record<string, any>,
   I extends IDBValidKey,
 >(storeName: string, databasePromise: Promise<IDBDatabase>) {
-  const getStore = async (isWritable = false) => {
+  const writes = createWriteQueue<T>(databasePromise, storeName)
+  const getStore = async () => {
+    await writes.wait()
     const database = await databasePromise
     if (!database) throw new Error('Database not initialized')
-    const transaction = database.transaction(storeName, isWritable ? 'readwrite' : 'readonly')
+    const transaction = database.transaction(storeName, 'readonly')
     const store = transaction.objectStore(storeName)
     return store
   }
@@ -194,21 +199,12 @@ function createIndexedDBAdapter<
   }
 
   const getById = async (id: I) => {
-    const store = await getStore(true)
+    const store = await getStore()
     return new Promise<T | null>((resolve, reject) => {
       const request = store.get(id)
       request.addEventListener('success', () => resolve(request.result as T || null))
       request.addEventListener('error', () => reject(new Error(request.error?.message || 'Error fetching item')))
     })
-  }
-
-  const insertOrReplace = async (items: T[]) => {
-    const store = await getStore(true)
-    await Promise.all(items.map(item => new Promise<void>((resolve, reject) => {
-      const request = store.put(item)
-      request.addEventListener('success', () => resolve())
-      request.addEventListener('error', () => reject(new Error(request.error?.message || 'Error inserting or replacing item')))
-    })))
   }
 
   /**
@@ -248,6 +244,7 @@ function createIndexedDBAdapter<
       throw new Error(`Object store "${storeName}" does not exist in database. Make sure to define it in the schema when initializing the adapter.`)
     },
     teardown: async () => {
+      await writes.wait()
       const database = await databasePromise
       database.close()
     },
@@ -332,23 +329,9 @@ function createIndexedDBAdapter<
     readIndex,
 
     // data manipulation methods
-    insert: items => insertOrReplace(items),
-    replace: items => insertOrReplace(items),
-    remove: async (itemsToRemove) => {
-      const store = await getStore(true)
-      await Promise.all(itemsToRemove.map(async item => new Promise<void>((resolve, reject) => {
-        const request = store.delete(item.id)
-        request.addEventListener('success', () => resolve())
-        request.addEventListener('error', () => reject(new Error(request.error?.message || 'Error removing item')))
-      })))
-    },
-    removeAll: async () => {
-      const store = await getStore(true)
-      return new Promise<void>((resolve, reject) => {
-        const request = store.clear()
-        request.addEventListener('success', () => resolve())
-        request.addEventListener('error', () => reject(new Error(request.error?.message || 'Error clearing items')))
-      })
-    },
+    insert: items => writes.write('put', items),
+    replace: items => writes.write('put', items),
+    remove: items => writes.write('remove', items),
+    removeAll: () => writes.write('clear'),
   })
 }
