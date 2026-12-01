@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-01
+
 ### Fixed
 
 * A write through `WorkerDataAdapter` that the worker refuses now rejects. Before this fix, an insert of an id that already exists resolved as if it had been written, and so did an update that would have moved an item onto a taken id. A caller that claims something exactly once by inserting its id and catching the duplicate error claimed it twice.

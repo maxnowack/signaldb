@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-01
+
 ### Fixed
 
 * Driver I/O failures now reject storage operations instead of silently reporting missing entries, empty collections or successful deletion. Custom drivers must return false/null for genuinely missing entries; permission and read errors propagate without overwriting existing files.

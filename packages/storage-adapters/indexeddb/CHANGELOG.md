@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-01
+
 ### Fixed
 
 * Concurrent writes to one store now share an ordered transaction: a burst of 128 single-record writes uses one transaction instead of 128. Writes resolve after commit, and every write in an aborted group rejects. Read operations wait for earlier writes to settle, and ID lookups use readonly transactions.
