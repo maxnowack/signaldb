@@ -2,6 +2,13 @@ import { describe, expect, it, vi } from 'vitest'
 import queryId from './queryId'
 
 describe('queryId', () => {
+  it('distinguishes regular expression patterns and flags, including nested selectors', () => {
+    const selectors = [/^copper/, /^copper/i, /^sulphur/i]
+      .map(expression => ({ $or: [{ name: { $regex: expression } }] }))
+    expect(new Set(selectors.map(selector => queryId(selector))).size).toBe(selectors.length)
+    expect(queryId({ name: /^copper/i })).toBe(queryId({ name: new RegExp('^copper', 'i') }))
+  })
+
   it('should generate consistent ids for the same query', () => {
     const query = { a: 1 }
     const options = { limit: 10 }
