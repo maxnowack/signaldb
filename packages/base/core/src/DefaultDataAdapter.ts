@@ -61,6 +61,8 @@ interface DefaultDataAdapterOptions {
  * answers queries synchronously from there, and maintains live query results incrementally.
  * With a storage adapter, a collection loads all of its items through `readAll` once and writes
  * every change through to storage.
+ * Collection batches update live-query caches once after the batch ends; explicit reads
+ * inside a batch still see the current items.
  */
 export default class DefaultDataAdapter implements DataAdapter {
   private items: Map<string, Map<string | null, BaseItem>> = new Map()
@@ -90,6 +92,7 @@ export default class DefaultDataAdapter implements DataAdapter {
     }>
   > = new Map()
 
+  private queryFlushCallbacks = new Map<string, () => void>()
   private queuedQueryUpdates: Map<string, Changeset<any>> = new Map()
   private writesDuringLoads: Map<string, Set<WritesDuringLoad>> = new Map()
   private cachedQueryResults: Map<string, Map<string, BaseItem[]>> = new Map()
@@ -314,9 +317,15 @@ export default class DefaultDataAdapter implements DataAdapter {
     if (!changes || !hasPendingUpdates(changes)) return
     this.queuedQueryUpdates.set(collection.name, { added: [], modified: [], removed: [] })
 
-    const changeset: QueryChangeset<T> = {
-      upserts: [...changes.added, ...changes.modified],
-      deletes: changes.removed.map(item => item.id),
+    const changedIds = new Set<I>([
+      ...changes.added, ...changes.modified, ...changes.removed,
+    ].map(item => item.id))
+    const memory = this.items.get(collection.name)
+    const changeset: QueryChangeset<T> = { upserts: [], deletes: [] }
+    for (const identifier of changedIds) {
+      const item = memory?.get(serializeValue(identifier)) as T | undefined
+      if (item) changeset.upserts.push(item)
+      else changeset.deletes.push(identifier)
     }
     const flatItems = [...changes.added, ...changes.modified, ...changes.removed]
     const itemIds = new Set(flatItems.map(i => i.id))
@@ -380,7 +389,15 @@ export default class DefaultDataAdapter implements DataAdapter {
     this.queuedQueryUpdates.get(collection.name)?.added.push(...changes.added)
     this.queuedQueryUpdates.get(collection.name)?.modified.push(...changes.modified)
     this.queuedQueryUpdates.get(collection.name)?.removed.push(...changes.removed)
-    this.flushQueuedQueryUpdates(collection)
+    let flush = this.queryFlushCallbacks.get(collection.name)
+    if (!flush) {
+      flush = () => {
+        this.queryFlushCallbacks.delete(collection.name)
+        this.flushQueuedQueryUpdates(collection)
+      }
+      this.queryFlushCallbacks.set(collection.name, flush)
+    }
+    collection.onPostBatch(flush)
   }
 
   public createCollectionBackend<T extends BaseItem<I>, I = any, E extends BaseItem = T, U = E>(
@@ -582,6 +599,10 @@ export default class DefaultDataAdapter implements DataAdapter {
       },
       getQueryError: () => null,
       getQueryResult: (selector, options) => {
+        const pending = this.queuedQueryUpdates.get(collection.name)
+        if (pending && hasPendingUpdates(pending)) {
+          return this.executeQuery(collection, selector, options)
+        }
         const isQueryActive = this.activeQueries.get(collection.name)
           ?.has(queryId(selector, options))
         if (isQueryActive) {
@@ -607,6 +628,7 @@ export default class DefaultDataAdapter implements DataAdapter {
         this.activeQueries.delete(collection.name)
         this.queryEmitters.delete(collection.name)
         this.queuedQueryUpdates.delete(collection.name)
+        this.queryFlushCallbacks.delete(collection.name)
         this.cachedQueryResults.delete(collection.name)
         this.writesDuringLoads.delete(collection.name)
       },
