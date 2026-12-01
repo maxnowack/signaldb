@@ -29,6 +29,17 @@ const noOptions = {}
 const cache = new WeakMap<object, WeakMap<object, string>>()
 
 /**
+ * Serializes query values without collapsing regular expressions to empty objects.
+ * @param value - A selector or options object.
+ * @returns Its stable JSON representation, including regex patterns and flags.
+ */
+function stringifyQuery(value: unknown) {
+  return JSON.stringify(value, (_key, entry: unknown) => entry instanceof RegExp
+    ? { $regularExpression: { pattern: entry.source, options: entry.flags } }
+    : entry)
+}
+
+/**
  * Generates a unique identifier for a query based on its selector and options.
  * @param selector - The selector object.
  * @param options - The query options object (optional).
@@ -38,8 +49,8 @@ export default function queryId(selector: Selector<any>, options?: QueryOptions<
   const isCacheable = selector != null && typeof selector === 'object'
     && (options == null || typeof options === 'object')
   if (!isCacheable) {
-    const optionsId = isEmptyOptions(options) ? -1 : JSON.stringify(options)
-    return `${JSON.stringify(selector)}:${optionsId}`
+    const optionsId = isEmptyOptions(options) ? -1 : stringifyQuery(options)
+    return `${stringifyQuery(selector)}:${optionsId}`
   }
 
   const optionsKey = (options ?? noOptions)
@@ -47,8 +58,8 @@ export default function queryId(selector: Selector<any>, options?: QueryOptions<
   const cached = cachedForSelector?.get(optionsKey)
   if (cached != null) return cached
 
-  const selectorId = JSON.stringify(selector)
-  const optionsId = isEmptyOptions(options) ? -1 : JSON.stringify(options)
+  const selectorId = stringifyQuery(selector)
+  const optionsId = isEmptyOptions(options) ? -1 : stringifyQuery(options)
   const id = `${selectorId}:${optionsId}`
 
   if (cachedForSelector) {

@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * A write through `WorkerDataAdapter` that the worker refuses now rejects. Before this fix, an insert of an id that already exists resolved as if it had been written, and so did an update that would have moved an item onto a taken id. A caller that claims something exactly once by inserting its id and catching the duplicate error claimed it twice.
 * Two inserts of the same id that reach the worker in one batch no longer fail together. The first is written and only the second is refused as a duplicate. Before this fix, the storage refused the whole batch, including the first insert and any unrelated insert in the same batch.
+* Regular expressions in selectors now retain their patterns and flags in query cache keys. Concurrent searches with different expressions no longer reuse each other's results.
 
 ## [2.0.2] - 2026-11-10
 
