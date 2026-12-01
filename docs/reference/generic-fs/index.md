@@ -99,6 +99,11 @@ interface Driver<T extends { id: I }, I> {
 * **listFilesRecursive** returns every file under a directory, as paths relative to it.
 * **removeEntry** deletes a file, or a directory with `{ recursive: true }`.
 
+Driver failures propagate to the caller. A permission error, unreadable file or
+failed deletion rejects the storage operation instead of returning empty data or
+reporting success. Drivers must distinguish missing paths using the false/null
+results described above.
+
 Serialization is yours: `readObject` and `writeObject` decide what a file
 contains, which is how `@signaldb/fs` and `@signaldb/opfs` offer their
 `serialize` and `deserialize` options.

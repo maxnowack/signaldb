@@ -6,22 +6,10 @@ import {
 } from './deltaHelpers'
 
 /**
- * Awaits a promise and resolves with a fallback value instead if it rejects.
- * @param promise - The promise to await.
- * @param fallback - The value to resolve with when the promise rejects.
- * @returns The value the promise resolved with, or the fallback.
- */
-async function settleWithFallback<V, F>(promise: Promise<V>, fallback: F): Promise<V | F> {
-  try {
-    return await promise
-  } catch {
-    return fallback
-  }
-}
-
-/**
  * A driver interface that abstracts low-level filesystem operations.
  * Implementations can back this with Node.js fs/promises, browser FS APIs, or other storage mechanisms.
+ * Report missing entries as false or null. Other I/O failures must reject and propagate
+ * to the storage adapter's caller instead of being interpreted as an empty collection.
  */
 export interface Driver<
   T extends { id: I } & Record<string, unknown>,
@@ -58,10 +46,11 @@ export default function createGenericFSAdapter<
   const indexRootPathPromise = driver.joinPath(folderName, 'index')
 
   const isExistingPath = async (path: string): Promise<boolean> =>
-    settleWithFallback(driver.fileExists(path), false)
+    driver.fileExists(path)
 
-  const safeRemoveEntry = async (path: string, options?: { recursive?: boolean }) =>
-    settleWithFallback(driver.removeEntry(path, options), undefined)
+  const safeRemoveEntry = async (path: string, options?: { recursive?: boolean }) => {
+    if (await driver.fileExists(path)) await driver.removeEntry(path, options)
+  }
 
   const toItemsFilePath = async (identifier: I): Promise<string> =>
     driver.joinPath(await itemsDirectoryPathPromise, await driver.fileNameForId(identifier))
@@ -77,7 +66,7 @@ export default function createGenericFSAdapter<
   const readItemsArrayOrEmpty = async (filePath: string): Promise<T[]> => {
     const isExisting = await isExistingPath(filePath)
     if (!isExisting) return []
-    const data = await settleWithFallback(driver.readObject(filePath), [])
+    const data = await driver.readObject(filePath)
     return Array.isArray(data) ? data : []
   }
 
@@ -111,7 +100,7 @@ export default function createGenericFSAdapter<
   }
 
   const readBucketIndex = async (filePath: string): Promise<Map<string, Set<I>>> => {
-    const data = await settleWithFallback(driver.readIndexObject(filePath), null)
+    const data = await isExistingPath(filePath) ? await driver.readIndexObject(filePath) : null
     return loadBucketIndexFromData(data)
   }
 
@@ -126,7 +115,7 @@ export default function createGenericFSAdapter<
     await Promise.all(
       relativeFiles.map(async (relativePath) => {
         const fullPath = await driver.joinPath(itemsDirectoryPath, relativePath)
-        const itemsInFile = await settleWithFallback(driver.readObject(fullPath), null)
+        const itemsInFile = await driver.readObject(fullPath)
         if (Array.isArray(itemsInFile)) aggregatedItems.push(...itemsInFile)
       }),
     )
@@ -181,7 +170,7 @@ export default function createGenericFSAdapter<
     await Promise.all(
       relativeFiles.map(async (relativePath) => {
         const fullPath = await driver.joinPath(indexPath, relativePath)
-        const maps = await settleWithFallback(driver.readIndexObject(fullPath), null)
+        const maps = await driver.readIndexObject(fullPath)
         if (!Array.isArray(maps)) return
         for (const entry of maps) {
           for (const [rawKey, identifierList] of Object.entries(entry)) {
@@ -261,7 +250,7 @@ export default function createGenericFSAdapter<
     await Promise.all(
       relativeFiles.map(async (relativePath) => {
         const filePath = await driver.joinPath(indexPath, relativePath)
-        const data = await settleWithFallback(driver.readIndexObject(filePath), null)
+        const data = await driver.readIndexObject(filePath)
         if (!Array.isArray(data)) return
 
         let isChanged = false
@@ -359,10 +348,8 @@ export default function createGenericFSAdapter<
       const results: (T | null)[] = await Promise.all(
         identifiers.map(async (identifier) => {
           const filePath = await toItemsFilePath(identifier)
-          const itemsInFile = await settleWithFallback(driver.readObject(filePath), []) ?? []
-          return Array.isArray(itemsInFile)
-            ? itemsInFile.find(item => item.id === identifier) ?? null
-            : null
+          const itemsInFile = await readItemsArrayOrEmpty(filePath)
+          return itemsInFile.find(item => item.id === identifier) ?? null
         }),
       )
       return results.filter((value): value is T => value != null)
@@ -406,7 +393,7 @@ export default function createGenericFSAdapter<
           const updatedArray = [...existingArray]
           updatedArray.splice(indexOfItem, 1)
           await (updatedArray.length === 0
-            ? settleWithFallback(driver.removeEntry(filePath), undefined)
+            ? driver.removeEntry(filePath)
             : driver.writeObject(filePath, updatedArray))
         }),
       )
