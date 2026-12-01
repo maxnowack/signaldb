@@ -821,7 +821,17 @@ export default class WorkerDataAdapter implements DataAdapter {
     if (this.isDisposed) throw new Error('WorkerDataAdapter is disposed')
     const helper = this.batchExecutionHelpers.get(collectionName)
     if (!helper) throw new Error(`Collection "${collectionName}" is not registered in WorkerDataAdapter`)
-    return helper.enqueue(method, args)
+    // The host answers a batch with one entry per write, and a write it refused (an insert of an
+    // id that already exists, an update that would collide with another item) is an `Error` in
+    // its slot rather than a rejection of the whole batch. Handed back as a value, that refusal
+    // reached the caller as success: `insert` resolved for an item that was never written, so a
+    // caller deciding "did I win this id?" by whether the insert threw — the usual way to claim
+    // something exactly once — won it twice.
+    // eslint-disable-next-line unicorn/prefer-await -- keeps the checks above throwing synchronously
+    return helper.enqueue(method, args).then((result: unknown) => {
+      if (result instanceof Error) throw result
+      return result as T
+    })
   }
   // ---------- end batching integration ----------
 

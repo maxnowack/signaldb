@@ -215,9 +215,16 @@ export default class WorkerDataAdapterHost<
       collectionName,
       { id: { $in: input.map(i => i[0].id) } } as Selector<any>,
     )
+    // An id is taken by an item already stored *or* by an earlier insert of the same batch. Without
+    // the second half two inserts of one id that landed in one batch both passed the check, and the
+    // storage refused the batch as a whole — failing every insert in it, the first of the two
+    // included, so nobody won the id.
+    const takenIds = new Set(existingItems.map(existing => existing.id))
     const result = input.map(([item]) => {
       if (item.id == null) return new Error('Item must have an id')
-      return existingItems.some(existing => existing.id === item.id) ? new Error(`Item with id ${item.id as string} already exists`) : item
+      if (takenIds.has(item.id)) return new Error(`Item with id ${item.id as string} already exists`)
+      takenIds.add(item.id)
+      return item
     })
 
     const newItems = result.filter(item => !(item instanceof Error)) as T[]
