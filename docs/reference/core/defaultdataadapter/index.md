@@ -72,6 +72,15 @@ Because the data is in memory, `find().fetch()` returns the result directly and
 before the first read: until the storage adapter has loaded, the collection is
 empty, and an empty result is indistinguishable from a real one.
 
+## Collection batches
+
+Inside `collection.batch()`, writes update memory and persist normally, while
+live-query cache updates are calculated once after the batch finishes. Explicit
+reads inside the batch still see current items. Repeated changes to one ID are
+published in their final state, including delete/reinsert sequences. A batch that
+rejects still publishes its successful writes; batching does not make all writes
+atomic.
+
 ## Indices
 
 The `indices` a collection declares are used here. A selector no index covers is
