@@ -271,7 +271,7 @@ describe('createGenericFSAdapter (generic-fs)', () => {
     await expect(adapter.teardown()).resolves.toBeUndefined()
   })
 
-  it('readAll handles fileExists error gracefully', async () => {
+  it('readAll propagates a fileExists failure instead of reporting an empty collection', async () => {
     // Create a driver that throws an error on fileExists
     const errorDriver = new MemDriver<Item, string>()
     errorDriver.fileExists = vi.fn().mockRejectedValue(new Error('Access denied'))
@@ -279,8 +279,49 @@ describe('createGenericFSAdapter (generic-fs)', () => {
     const errorAdapter = createGenericFSAdapter<Item, string>(errorDriver, folder) as any
     await errorAdapter.setup()
 
-    const items = await errorAdapter.readAll()
-    expect(items).toEqual([])
+    await expect(errorAdapter.readAll()).rejects.toThrow('Access denied')
+  })
+
+  it('rejects item read failures without overwriting the existing shard', async () => {
+    const item = { id: 'aa1', status: 'saved' }
+    await adapter.insert([item])
+    const before = new Map(driver.files)
+    vi.spyOn(driver, 'readObject').mockRejectedValue(new Error('Cannot read shard'))
+    await expect(adapter.readAll()).rejects.toThrow('Cannot read shard')
+    await expect(adapter.replace([{ ...item, status: 'changed' }])).rejects.toThrow('Cannot read shard')
+    expect(driver.files).toEqual(before)
+  })
+
+  it('creates an index without asking the driver to delete a missing directory', async () => {
+    const remove = vi.spyOn(driver, 'removeEntry').mockRejectedValue(new Error('Missing entry'))
+    await expect(adapter.createIndex('new-field')).resolves.toBeUndefined()
+    expect(remove).not.toHaveBeenCalled()
+  })
+
+  it('propagates a failed deletion of an existing document', async () => {
+    const item = { id: 'aa1', status: 'saved' }
+    await adapter.insert([item])
+    vi.spyOn(driver, 'removeEntry').mockRejectedValue(new Error('Deletion denied'))
+    await expect(adapter.remove([item])).rejects.toThrow('Deletion denied')
+    expect(await adapter.readAll()).toEqual([item])
+  })
+
+  it('creates a new index bucket without reading a missing file', async () => {
+    await adapter.createIndex('status')
+    const original = driver.readIndexObject.bind(driver)
+    vi.spyOn(driver, 'readIndexObject').mockImplementation(async (path) => {
+      if (!(await driver.fileExists(path))) throw new Error('Missing index bucket')
+      return original(path)
+    })
+    const item = { id: 'aa1', status: 'new' }
+    await adapter.insert([item])
+    expect(await adapter.readIndex('status')).toEqual(new Map([['new', new Set([item.id])]]))
+  })
+
+  it('returns no documents for absent IDs without attempting file reads', async () => {
+    const read = vi.spyOn(driver, 'readObject').mockRejectedValue(new Error('Missing document'))
+    expect(await adapter.readIds(['absent'])).toEqual([])
+    expect(read).not.toHaveBeenCalled()
   })
 
   it('covers index delta application edge cases', async () => {

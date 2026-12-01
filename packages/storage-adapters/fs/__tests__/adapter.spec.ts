@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import fs from 'node:fs/promises'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import createFilesystemAdapter from '../src'
 
 /**
@@ -51,6 +52,25 @@ async function withAdapter(
 // filesystem adapter has stricter semantics (e.g., replace/remove throw if id is missing).
 
 describe('Filesystem storage adapter', () => {
+  it.each(['records', 'index'])('tolerates a %s file disappearing after the existence check', async (kind) => {
+    const { adapter } = await withAdapter()
+    const item = { id: 'existing', name: 'saved' }
+    await adapter.insert([item])
+    if (kind === 'index') await adapter.createIndex('name')
+    const read = vi.spyOn(fs, 'readFile').mockRejectedValue(
+      Object.assign(new Error('File disappeared'), { code: 'ENOENT' }),
+    )
+    try {
+      const result = kind === 'records'
+        ? await adapter.readIds([item.id])
+        : await adapter.readIndex('name')
+      expect(result).toEqual(kind === 'records' ? [] : new Map())
+    } finally {
+      read.mockRestore()
+      await adapter.teardown()
+    }
+  })
+
   describe('setup/teardown', () => {
     it('creates the folder and tears down cleanly', async () => {
       const { adapter } = await withAdapter()
