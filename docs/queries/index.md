@@ -76,6 +76,8 @@ const results = Posts.find({
 
 Where your runtimes support it, [`RegExp.escape()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/escape) does the same.
 
+A regular expression scans every item and neither ranks results nor tolerates typos. For a search box over larger amounts of text, see [Full-Text Search](/queries/full-text-search/).
+
 ### Options
 
 The second parameter you can pass to the `.find()` method are the options. With the options you can control things like sorting, projection, skipping or limiting data.
