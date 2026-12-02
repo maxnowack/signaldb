@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+* Disposing a worker-backed collection now waits for its pending storage setup
+  to finish or fail before acknowledging disposal. Initialization can no longer
+  continue writing migrated data after disposal has completed.
+
 ## [2.0.3] - 2026-12-01
 
 ### Fixed
