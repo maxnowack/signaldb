@@ -1033,7 +1033,11 @@ describe('WorkerDataAdapter', () => {
       const message = mockWorker.sentMessages.findLast(entry => entry.method === method)
       if (!message) throw new Error(`no ${method} recorded`)
       mockWorker.emit({
-        type: 'response', workerId: message.workerId, id: message.id, data: null, error,
+        type: 'response',
+        workerId: message.workerId,
+        id: message.id,
+        data: null,
+        error,
       })
     }
 
@@ -1220,7 +1224,11 @@ describe('WorkerDataAdapter', () => {
       backend.onQueryStateChange(selector, {}, listener)
 
       emitDelta(selector, {
-        added: [], changed: [], removed: [], moved: [], resultCount: 2,
+        added: [],
+        changed: [],
+        removed: [],
+        moved: [],
+        resultCount: 2,
       })
 
       expect(listener).not.toHaveBeenCalled()
@@ -1293,7 +1301,11 @@ describe('WorkerDataAdapter', () => {
         data: { collectionName: 'test', qid: queryId(selector, {}), state: 'active' },
       })
       emitDelta(selector, {
-        added: [], changed: [], removed: ['1'], moved: [], resultCount: 1,
+        added: [],
+        changed: [],
+        removed: ['1'],
+        moved: [],
+        resultCount: 1,
       })
 
       expect(backend.getQueryResult(selector, {})).toEqual([{ id: '2', name: 'Bob' }])

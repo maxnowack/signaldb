@@ -17,8 +17,7 @@ export default class ItemStore<T extends Record<string, any>> {
       id,
       patch: (patch, shouldEmitChange = true) => {
         const newItems = this.items.map(t =>
-          t.id === id ? { ...t, ...patch } : t,
-        )
+          t.id === id ? { ...t, ...patch } : t)
         this.items = newItems
         if (shouldEmitChange) this.emitChanges(id)
       },

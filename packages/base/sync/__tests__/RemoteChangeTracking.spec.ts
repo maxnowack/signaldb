@@ -23,7 +23,9 @@ describe('remote change tracking', () => {
     let filteredItems = 0
     const filter = Array.prototype.filter
     const spy = vi.spyOn(Array.prototype, 'filter').mockImplementation(function (
-      this: unknown[], callback, thisArgument,
+      this: unknown[],
+      callback,
+      thisArgument,
     ) {
       filteredItems += this.length
       return filter.call(this, callback, thisArgument)
@@ -39,7 +41,8 @@ describe('remote change tracking', () => {
 
   it('keeps remote changes scoped by collection and records later local changes', async () => {
     const collections = ['one', 'two'].map(name => new Collection<{ id: string, value: number }>(
-      name, new DefaultDataAdapter(),
+      name,
+      new DefaultDataAdapter(),
     ))
     const push = vi.fn()
     const manager = new SyncManager({

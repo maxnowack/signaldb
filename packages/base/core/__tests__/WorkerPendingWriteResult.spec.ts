@@ -24,7 +24,11 @@ class MockWorker implements WorkerDataAdapterEndpoint {
     if (['registerCollection', 'isReady', 'registerQuery', 'unregisterQuery'].includes(payload.method)) {
       queueMicrotask(() => {
         this.emit({
-          type: 'response', workerId: payload.workerId, id: payload.id, data: undefined, error: null,
+          type: 'response',
+          workerId: payload.workerId,
+          id: payload.id,
+          data: undefined,
+          error: null,
         })
       })
     }
@@ -50,7 +54,11 @@ class MockWorker implements WorkerDataAdapterEndpoint {
     const message = this.messages.findLast(entry => entry.method === method)
     if (!message) throw new Error(`no ${method} recorded`)
     this.emit({
-      type: 'response', workerId: message.workerId, id: message.id, data: results, error: null,
+      type: 'response',
+      workerId: message.workerId,
+      id: message.id,
+      data: results,
+      error: null,
     })
   }
 }
@@ -298,7 +306,11 @@ describe('serving a query while a write is in flight', () => {
           options,
           state: 'complete',
           delta: {
-            added: [], changed: [], removed: ['a'], moved: [], resultCount: 2,
+            added: [],
+            changed: [],
+            removed: ['a'],
+            moved: [],
+            resultCount: 2,
           },
         },
         error: null,

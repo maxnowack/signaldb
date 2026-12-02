@@ -10,7 +10,8 @@ describe('worker query matcher compilation', () => {
     port2.start()
     new WorkerDataAdapterHost(port1, { storage: () => memoryStorageAdapter([]) })
     const collection = new Collection<{ id: string, status: string }>(
-      'items', new WorkerDataAdapter(port2, {}),
+      'items',
+      new WorkerDataAdapter(port2, {}),
     )
     const cursor = collection.find({ status: 'open' })
     const stop = cursor.observeChanges({})
@@ -21,7 +22,8 @@ describe('worker query matcher compilation', () => {
       try {
         await collection.batch(async () => {
           await Promise.all(Array.from({ length: 100 }, (_, index) => collection.insert({
-            id: String(index), status: index % 2 === 0 ? 'open' : 'closed',
+            id: String(index),
+            status: index % 2 === 0 ? 'open' : 'closed',
           })))
         })
         const matchingCompilations = compile.mock.calls.filter(([selector]) =>

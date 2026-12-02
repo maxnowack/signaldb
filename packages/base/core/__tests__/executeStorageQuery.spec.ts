@@ -107,7 +107,10 @@ describe('executeStorageQuery — with a `query` capability', () => {
 
   it('hands the whole question over and reads nothing else', async () => {
     const adapter = answering(() => ({
-      items: [items[1]], sorted: true, windowed: true, projected: true,
+      items: [items[1]],
+      sorted: true,
+      windowed: true,
+      projected: true,
     }))
 
     const result = await executeStorageQuery<Item>(adapter, ['name'], { rank: 1 }, { sort: { rank: 1 }, limit: 1, fields: { name: 1 } })
@@ -132,7 +135,9 @@ describe('executeStorageQuery — with a `query` capability', () => {
     const adapter = answering(() => ({ items }))
 
     const result = await executeStorageQuery<Item>(adapter, [], {}, {
-      sort: { rank: 1 }, limit: 2, fields: { rank: 1 },
+      sort: { rank: 1 },
+      limit: 2,
+      fields: { rank: 1 },
     })
 
     expect(result).toEqual([{ id: '2', rank: 1 }, { id: '3', rank: 2 }])
@@ -156,18 +161,21 @@ describe('executeStorageQuery — with a `query` capability', () => {
     const adapter = answering(() => ({ items, projected: true }))
 
     await expect(executeStorageQuery<Item>(adapter, [], {}, {
-      sort: { rank: 1 }, fields: { name: 1 },
+      sort: { rank: 1 },
+      fields: { name: 1 },
     }))
       .rejects.toThrow('the projection drops a key the sort needs')
   })
 
   it('accepts a projection that keeps the sort key', async () => {
     const adapter = answering(() => ({
-      items: items.map(({ id, rank }) => ({ id, rank })), projected: true,
+      items: items.map(({ id, rank }) => ({ id, rank })),
+      projected: true,
     }))
 
     const result = await executeStorageQuery<Item>(adapter, [], {}, {
-      sort: { rank: 1 }, fields: { rank: 1 },
+      sort: { rank: 1 },
+      fields: { rank: 1 },
     })
 
     expect(result.map(item => item.id)).toEqual(['2', '3', '1'])

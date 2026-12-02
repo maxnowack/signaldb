@@ -7,7 +7,9 @@ describe('128 IndexedDB record writes', () => {
     test(isConcurrent ? 'one concurrent burst' : 'sequential commits', async ({ bench }) => {
       vi.stubGlobal('indexedDB', new IDBFactory())
       const adapter = prepareIndexedDB({
-        databaseName: 'batch-benchmark', version: 1, schema: { items: [] },
+        databaseName: 'batch-benchmark',
+        version: 1,
+        schema: { items: [] },
       })<{ id: string, value: number }, string>('items')
       await adapter.setup()
       const items = Array.from({ length: 128 }, (_, value) => ({ id: `item-${value}`, value }))

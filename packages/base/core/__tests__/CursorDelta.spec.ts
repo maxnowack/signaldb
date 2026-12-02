@@ -222,7 +222,11 @@ describe.each(Object.keys(adapters) as (keyof typeof adapters)[])('cursor update
     const items = await until(result => result[0]?.id === 'item-1')
 
     expect(items.map(item => item.id)).toEqual([
-      'item-1', 'item-2', 'item-3', 'item-4', 'item-5',
+      'item-1',
+      'item-2',
+      'item-3',
+      'item-4',
+      'item-5',
     ])
     stop()
   })

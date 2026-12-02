@@ -391,8 +391,7 @@ export default class AutoFetchDataAdapter implements DataAdapter {
     const firstFetches = this.firstFetches.get(collectionName)
     const affected = [...registry.values()].filter(({ selector }) =>
       !firstFetches?.has(selectorId(selector))
-      && changedItems.some(createMatcher(selector)),
-    )
+      && changedItems.some(createMatcher(selector)))
     if (affected.length === 0) return
 
     // Mark active and notify…

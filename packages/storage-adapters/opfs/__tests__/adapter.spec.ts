@@ -108,13 +108,11 @@ function makeDirectory(basePath: string) {
       if (options?.recursive) {
         // Remove all files and directories under this path
         const keysToDelete = Object.keys(fileContents).filter(k =>
-          k === full || k.startsWith(`${full}/`),
-        )
+          k === full || k.startsWith(`${full}/`))
         for (const k of keysToDelete) delete fileContents[k]
 
         const directoriessToDelete = [...directories].filter(d =>
-          d === full || d.startsWith(`${full}/`),
-        )
+          d === full || d.startsWith(`${full}/`))
         for (const d of directoriessToDelete) directories.delete(d)
       } else {
         // Check if it's a directory with contents

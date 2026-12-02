@@ -294,7 +294,8 @@ describe('AutoFetchDataAdapter', () => {
   it('registerQuery throws when registry missing after dispose', async () => {
     const storage = memoryStorageAdapter<Post>([])
     const adapter = new AutoFetchDataAdapter({
-      storage: () => storage, fetchQueryItems: async () => [],
+      storage: () => storage,
+      fetchQueryItems: async () => [],
     })
     const col = new Collection<Post>('posts', adapter)
     await col.ready()
@@ -306,7 +307,8 @@ describe('AutoFetchDataAdapter', () => {
   it('onQueryStateChange creates missing registry bucket and callback runs', async () => {
     const storage = memoryStorageAdapter<Post>([])
     const adapter = new AutoFetchDataAdapter({
-      storage: () => storage, fetchQueryItems: async () => [],
+      storage: () => storage,
+      fetchQueryItems: async () => [],
     })
     const col = new Collection<Post>('posts', adapter)
     await col.ready()
@@ -322,7 +324,8 @@ describe('AutoFetchDataAdapter', () => {
   it('executeQuery with sort, skip, limit, and fields (id excluded)', async () => {
     const storage = memoryStorageAdapter<Post>([])
     const adapter = new AutoFetchDataAdapter({
-      storage: () => storage, fetchQueryItems: async () => [],
+      storage: () => storage,
+      fetchQueryItems: async () => [],
     })
     const col = new Collection<Post>('posts', adapter)
     await col.ready()
@@ -429,7 +432,8 @@ describe('AutoFetchDataAdapter', () => {
   it('CRUD duplicate id collision branches throw', async () => {
     const storage = memoryStorageAdapter<Post>([])
     const adapter = new AutoFetchDataAdapter({
-      storage: () => storage, fetchQueryItems: async () => [],
+      storage: () => storage,
+      fetchQueryItems: async () => [],
     })
     const col = new Collection<Post>('dup', adapter)
     const backend = (col as any).backend
@@ -448,7 +452,8 @@ describe('AutoFetchDataAdapter', () => {
   it('updateOne returns [] when no matching item', async () => {
     const storage = memoryStorageAdapter<Post>([])
     const adapter = new AutoFetchDataAdapter({
-      storage: () => storage, fetchQueryItems: async () => [],
+      storage: () => storage,
+      fetchQueryItems: async () => [],
     })
     const col = new Collection<Post>('u1', adapter)
     const backend = (col as any).backend
@@ -460,7 +465,8 @@ describe('AutoFetchDataAdapter', () => {
   it('updateMany returns [] when no items match', async () => {
     const storage = memoryStorageAdapter<Post>([])
     const adapter = new AutoFetchDataAdapter({
-      storage: () => storage, fetchQueryItems: async () => [],
+      storage: () => storage,
+      fetchQueryItems: async () => [],
     })
     const col = new Collection<Post>('u2', adapter)
     const backend = (col as any).backend
@@ -472,7 +478,8 @@ describe('AutoFetchDataAdapter', () => {
   it('updateMany id collision throws', async () => {
     const storage = memoryStorageAdapter<Post>([])
     const adapter = new AutoFetchDataAdapter({
-      storage: () => storage, fetchQueryItems: async () => [],
+      storage: () => storage,
+      fetchQueryItems: async () => [],
     })
     const col = new Collection<Post>('u3', adapter)
     const backend = (col as any).backend
@@ -485,7 +492,8 @@ describe('AutoFetchDataAdapter', () => {
   it('replaceOne returns [] when no matching item', async () => {
     const storage = memoryStorageAdapter<Post>([])
     const adapter = new AutoFetchDataAdapter({
-      storage: () => storage, fetchQueryItems: async () => [],
+      storage: () => storage,
+      fetchQueryItems: async () => [],
     })
     const col = new Collection<Post>('r0', adapter)
     const backend = (col as any).backend
@@ -532,7 +540,8 @@ describe('AutoFetchDataAdapter', () => {
     const storage = memoryStorageAdapter<Post>([])
     await storage.insert([{ id: 'f1', title: 'F' }])
     const adapter = new AutoFetchDataAdapter({
-      storage: () => storage, fetchQueryItems: async () => [],
+      storage: () => storage,
+      fetchQueryItems: async () => [],
     })
     ;(adapter as any).storageAdapters.set('pf', storage)
     ;(adapter as any).collectionIndices.set('pf', ['id'])
@@ -541,7 +550,8 @@ describe('AutoFetchDataAdapter', () => {
     const queryId2 = (await import('../src/utils/queryId')).default as (sel: any, opt?: any) => string
     const qid = queryId2({}, undefined)
     ;(adapter as any).queries.set('pf', new Map([[
-      qid, { selector: {}, options: undefined, state: 'active', error: null, items: [], listeners: new Set() },
+      qid,
+      { selector: {}, options: undefined, state: 'active', error: null, items: [], listeners: new Set() },
     ]]))
     const execSpy = vi.spyOn(adapter as any, 'executeQuery').mockResolvedValue([{ id: 'f1', title: 'F' }])
     await (adapter as any).fulfillQuery('pf', {}, undefined)
@@ -556,7 +566,8 @@ describe('AutoFetchDataAdapter', () => {
   it('dispose clears per-collection maps without throwing', async () => {
     const storage = memoryStorageAdapter<Post>([])
     const adapter = new AutoFetchDataAdapter({
-      storage: () => storage, fetchQueryItems: async () => [],
+      storage: () => storage,
+      fetchQueryItems: async () => [],
     })
     const col = new Collection<Post>('clr', adapter)
     const backend = (col as any).backend
@@ -568,7 +579,8 @@ describe('AutoFetchDataAdapter', () => {
   it('getQueryState/getQueryError return defaults after register', async () => {
     const storage = memoryStorageAdapter<Post>([])
     const adapter = new AutoFetchDataAdapter({
-      storage: () => storage, fetchQueryItems: async () => [],
+      storage: () => storage,
+      fetchQueryItems: async () => [],
     })
     const col = new Collection<Post>('s', adapter)
     await col.ready()
@@ -582,7 +594,8 @@ describe('AutoFetchDataAdapter', () => {
   it('fulfillQuery error branch (executeQuery throws) sets error state', async () => {
     const storage = memoryStorageAdapter<Post>([])
     const adapter = new AutoFetchDataAdapter({
-      storage: () => storage, fetchQueryItems: async () => [],
+      storage: () => storage,
+      fetchQueryItems: async () => [],
     })
     // @ts-expect-error private property access
     adapter.storageAdapters.set('fx', storage)
@@ -601,7 +614,8 @@ describe('AutoFetchDataAdapter', () => {
   it('purgeSelector decrements refcount (no removal) and throws if storage missing', async () => {
     const storage = memoryStorageAdapter<Post>([])
     const adapter = new AutoFetchDataAdapter({
-      storage: () => storage, fetchQueryItems: async () => [],
+      storage: () => storage,
+      fetchQueryItems: async () => [],
     })
     const colName = 'ps'
     ;(adapter as any).selectorIds.set(colName, new Map([[JSON.stringify({}), new Set(['id1'])]]))

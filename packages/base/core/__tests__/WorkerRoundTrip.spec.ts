@@ -179,7 +179,8 @@ describe('worker round trip', () => {
     await expect(collection.batch(async () => {
       await collection.updateOne({ id: 'item-0' }, { $set: { rank: 8 } })
       expect(scope.read(() => cursor.fetch())).toEqual([
-        { id: 'item-0', rank: 8 }, { id: 'item-1', rank: 1 },
+        { id: 'item-0', rank: 8 },
+        { id: 'item-1', rank: 1 },
       ])
       await collection.batch(async () => {
         await collection.insert({ id: 'extra', status: 'open', rank: 3 })
@@ -188,7 +189,9 @@ describe('worker round trip', () => {
       throw new Error('batch failed')
     })).rejects.toThrow('batch failed')
     expect(await until(items => items.length === 3)).toEqual([
-      { id: 'item-0', rank: 8 }, { id: 'item-1', rank: 1 }, { id: 'extra', rank: 3 },
+      { id: 'item-0', rank: 8 },
+      { id: 'item-1', rank: 1 },
+      { id: 'extra', rank: 3 },
     ])
     await collection.updateOne({ id: 'item-0' }, { $set: { rank: 9 } })
     await until(items => items[0]?.rank === 9)
@@ -219,7 +222,11 @@ describe('worker round trip', () => {
       const until = observe(cursor)
       const items = await until(result => result.length === 5)
       expect(items.map(item => item.id)).toEqual([
-        'item-0', 'item-1', 'item-2', 'item-3', 'item-4',
+        'item-0',
+        'item-1',
+        'item-2',
+        'item-3',
+        'item-4',
       ])
       cursor.cleanup()
     })
@@ -256,7 +263,11 @@ describe('worker round trip', () => {
       await collection.updateOne({ id: 'item-4' }, { $set: { rank: -1 } })
       const items = await until(result => result[0]?.id === 'item-4')
       expect(items.map(item => item.id)).toEqual([
-        'item-4', 'item-0', 'item-1', 'item-2', 'item-3',
+        'item-4',
+        'item-0',
+        'item-1',
+        'item-2',
+        'item-3',
       ])
       cursor.cleanup()
     })

@@ -48,8 +48,7 @@ class MockWorkerContext {
   getQueryUpdates(collectionName: string) {
     return this.responses.filter(r =>
       r.type === 'queryUpdate'
-      && (r.data as any)?.collectionName === collectionName,
-    )
+      && (r.data as any)?.collectionName === collectionName)
   }
 }
 

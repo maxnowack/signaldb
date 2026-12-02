@@ -7,7 +7,8 @@ describe('async remote change tracking', () => {
   for (const size of [1000, 5000]) {
     test(`${size} remote records`, async ({ bench }) => {
       const items = Array.from({ length: size }, (_, index) => ({
-        id: String(index), value: index,
+        id: String(index),
+        value: index,
       }))
       const adapter = new AsyncDataAdapter({ storage: () => memoryStorageAdapter() })
       const collection = new Collection<(typeof items)[number]>('items', adapter)

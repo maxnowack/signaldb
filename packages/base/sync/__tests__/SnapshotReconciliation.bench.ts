@@ -25,7 +25,9 @@ describe('full snapshot reconciliation', () => {
         })
         // eslint-disable-next-line no-console -- records synthetic benchmark results for comparison
         console.info({
-          records: size, meanMs: result.latency.mean, samples: result.latency.samplesCount,
+          records: size,
+          meanMs: result.latency.mean,
+          samples: result.latency.samplesCount,
         })
       } finally {
         await manager.dispose()

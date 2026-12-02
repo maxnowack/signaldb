@@ -481,10 +481,10 @@ it('should merge field-level changes when one client is offline', async () => {
   type Meta = { time: number, clientId: 'A' | 'B' }
   type ServerDocument = TodoItem & { meta: Record<Field, Meta> }
   type UpdateData = { id: string, modifier: { $set?: Partial<TodoItem> } }
-  type RawChange
-    = | { time: number, type: 'insert', data: TodoItem }
-      | { time: number, type: 'update', data: UpdateData }
-      | { time: number, type: 'remove', data: string }
+  type RawChange =
+    | { time: number, type: 'insert', data: TodoItem }
+    | { time: number, type: 'update', data: UpdateData }
+    | { time: number, type: 'remove', data: string }
 
   const serverDocuments = new Map<string, ServerDocument>()
   const listeners = new Map<'A' | 'B', (data?: LoadResponse<TodoItem>) => Promise<void>>()
@@ -2014,7 +2014,10 @@ it('should push the complete item if an item was updated locally and removed rem
     updatedAt: number,
   }
   const remoteItem: Category = {
-    id: '1', budgetId: 'budget-1', name: 'TEST1', updatedAt: 1,
+    id: '1',
+    budgetId: 'budget-1',
+    name: 'TEST1',
+    updatedAt: 1,
   }
 
   let callCount = 0

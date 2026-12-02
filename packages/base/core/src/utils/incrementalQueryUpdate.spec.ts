@@ -211,7 +211,8 @@ describe('incrementalQueryUpdate', () => {
         (items) => {
           const item: Item = { id: 'e', status: 'open', rank: 4, name: 'Eve' }
           return { items: [...items, item], changes: { upserts: [item], deletes: [] } }
-        })
+        },
+      )
       expect(incremental).toEqual(reExecuted)
     })
 
@@ -222,7 +223,8 @@ describe('incrementalQueryUpdate', () => {
         (items) => {
           const item: Item = { id: 'e', status: 'open', rank: 4, name: 'Eve' }
           return { items: [...items, item], changes: { upserts: [item], deletes: [] } }
-        })
+        },
+      )
       expect(incremental).toEqual(reExecuted)
     })
 
@@ -233,7 +235,8 @@ describe('incrementalQueryUpdate', () => {
         (items) => {
           const item: Item = { id: 'e', status: 'done', rank: 4, name: 'Eve' }
           return { items: [...items, item], changes: { upserts: [item], deletes: [] } }
-        })
+        },
+      )
       expect(incremental).toEqual(reExecuted)
     })
 
@@ -247,7 +250,8 @@ describe('incrementalQueryUpdate', () => {
             items: items.map(current => (current.id === item.id ? item : current)),
             changes: { upserts: [item], deletes: [] },
           }
-        })
+        },
+      )
       expect(incremental).toEqual(reExecuted)
     })
 
@@ -261,7 +265,8 @@ describe('incrementalQueryUpdate', () => {
             items: items.map(current => (current.id === item.id ? item : current)),
             changes: { upserts: [item], deletes: [] },
           }
-        })
+        },
+      )
       expect(incremental).toEqual(reExecuted)
     })
 
@@ -275,7 +280,8 @@ describe('incrementalQueryUpdate', () => {
             items: items.map(current => (current.id === item.id ? item : current)),
             changes: { upserts: [item], deletes: [] },
           }
-        })
+        },
+      )
       expect(incremental).toEqual(reExecuted)
     })
 
@@ -289,7 +295,8 @@ describe('incrementalQueryUpdate', () => {
             items: items.map(current => (current.id === item.id ? item : current)),
             changes: { upserts: [item], deletes: [] },
           }
-        })
+        },
+      )
       expect(incremental).toEqual(reExecuted)
     })
 
@@ -300,7 +307,8 @@ describe('incrementalQueryUpdate', () => {
         items => ({
           items: items.filter(item => item.id !== 'c'),
           changes: { upserts: [], deletes: ['c'] },
-        }))
+        }),
+      )
       expect(incremental).toEqual(reExecuted)
     })
 
@@ -311,7 +319,8 @@ describe('incrementalQueryUpdate', () => {
         items => ({
           items: items.filter(item => item.id !== 'b'),
           changes: { upserts: [], deletes: ['b'] },
-        }))
+        }),
+      )
       expect(incremental).toEqual(reExecuted)
     })
 
@@ -330,7 +339,8 @@ describe('incrementalQueryUpdate', () => {
             ],
             changes: { upserts: [updated, inserted], deletes: ['a'] },
           }
-        })
+        },
+      )
       expect(incremental).toEqual(reExecuted)
     })
 
@@ -342,7 +352,8 @@ describe('incrementalQueryUpdate', () => {
         (items) => {
           const item: Item = { id: 'e', status: 'open', rank: 0, name: 'Eve' }
           return { items: [...items, item], changes: { upserts: [item], deletes: [] } }
-        })
+        },
+      )
       expect(incremental).toEqual(reExecuted)
     })
 
@@ -356,7 +367,8 @@ describe('incrementalQueryUpdate', () => {
             items: [...items.filter(item => item.id !== updated.id), updated],
             changes: { upserts: [updated], deletes: [] },
           }
-        })
+        },
+      )
       expect(incremental).toEqual(reExecuted)
     })
 
@@ -367,7 +379,8 @@ describe('incrementalQueryUpdate', () => {
         (items) => {
           const item: Item = { id: 'e', status: 'open', rank: 4, name: 'Eve' }
           return { items: [...items, item], changes: { upserts: [item], deletes: [] } }
-        })
+        },
+      )
       expect(incremental).toEqual(reExecuted)
     })
 
@@ -378,7 +391,8 @@ describe('incrementalQueryUpdate', () => {
         (items) => {
           const item: Item = { id: 'e', status: 'done', rank: 4, name: 'Eve' }
           return { items: [...items, item], changes: { upserts: [item], deletes: [] } }
-        })
+        },
+      )
       expect(incremental).toEqual(reExecuted)
     })
 
@@ -389,7 +403,8 @@ describe('incrementalQueryUpdate', () => {
         items => ({
           items: items.filter(item => item.status !== 'open'),
           changes: { upserts: [], deletes: ['a', 'c', 'd'] },
-        }))
+        }),
+      )
       expect(incremental).toEqual(reExecuted)
     })
   })
@@ -497,7 +512,10 @@ describe('incrementalQueryUpdate', () => {
     it('should keep items that sort equally in the order it already had them', () => {
       const options: QueryOptions<Item> = { sort: { rank: 1 }, limit: 4 }
       const previous: Item[] = [
-        { id: 'x', rank: 1 }, { id: 'y', rank: 2 }, { id: 'z', rank: 3 }, { id: 'w', rank: 9 },
+        { id: 'x', rank: 1 },
+        { id: 'y', rank: 2 },
+        { id: 'z', rank: 3 },
+        { id: 'w', rank: 9 },
       ]
       const result = incrementalQueryUpdate(previous, {}, options, {
         upserts: [{ id: 'z', rank: 2 }],

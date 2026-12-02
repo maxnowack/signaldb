@@ -77,8 +77,14 @@ describe('match', () => {
     { name: 'empty exclusions', exclusions: [] },
   ])('preserves exclusion semantics for $name', ({ exclusions }) => {
     const items = [
-      { id: 'one' }, { id: '1' }, { id: 1 }, { id: NaN },
-      { id: ['one', 'two'] }, { id: { key: 'one' } }, { id: null }, {},
+      { id: 'one' },
+      { id: '1' },
+      { id: 1 },
+      { id: NaN },
+      { id: ['one', 'two'] },
+      { id: { key: 'one' } },
+      { id: null },
+      {},
     ]
     const selector = { id: { $nin: exclusions } }
     const reference = new Query(selector)
