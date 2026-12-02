@@ -149,7 +149,37 @@ interface CollectionEvents<T extends BaseItem, E extends BaseItem = T, U = E> {
   'removeOne': (selector: Selector<T>) => void,
   'removeMany': (selector: Selector<T>) => void,
 
+  /**
+   * Emitted before an item is inserted, updated or replaced, with the item as it will be stored.
+   * Throwing rejects the write.
+   */
   'validate': (item: T) => void,
+
+  /**
+   * Emitted after `validate` before an item is inserted, including an upsert that inserts.
+   * Throwing rejects the write.
+   */
+  'validate.insert': (next: T) => void,
+
+  /**
+   * Emitted after `validate` for each item `updateOne` or `updateMany` is about to change, with
+   * the item as it will be stored, the item as it is stored now and the modifier (without
+   * `$setOnInsert`). Every item is validated before any of them is written. Throwing rejects the
+   * write.
+   */
+  'validate.update': (next: T, previous: T, modifier: Modifier<T>) => void,
+
+  /**
+   * Emitted after `validate` before `replaceOne` replaces an item, with the replacement as it
+   * will be stored and the item as it is stored now. Throwing rejects the write.
+   */
+  'validate.replace': (next: T, previous: T) => void,
+
+  /**
+   * Emitted for each item `removeOne` or `removeMany` is about to remove. Every item is validated
+   * before any of them is removed. Throwing rejects the write.
+   */
+  'validate.remove': (previous: T) => void,
 
   '_debug.getItems': (callstack: string, selector: Selector<T> | undefined, measuredTime: number) => void,
   '_debug.find': <Async extends boolean, O extends FindOptions<T, Async>>(callstack: string, selector: Selector<T> | undefined, options: O | undefined, cursor: Cursor<E, U, Async>) => void,
@@ -582,6 +612,29 @@ export default class Collection<
       },
       measuredTime => this.executeInDebugMode(callstack => this.emit('_debug.getItems', callstack, selector, measuredTime)),
     ) as Async extends true ? Promise<T[]> : T[]
+  }
+
+  /**
+   * Tells whether a write has to read the items it touches before writing them, because the
+   * `validate` event or the given operation-specific validation event has a listener.
+   * @param event - The operation-specific validation event of the write.
+   * @returns `true` if a validator is listening.
+   */
+  private isValidating(event: 'validate.update' | 'validate.replace') {
+    return this.listenerCount('validate') > 0 || this.listenerCount(event) > 0
+  }
+
+  /**
+   * Emits `validate` and `validate.update` for an item an update is about to change.
+   * @param item - The item as it is stored now.
+   * @param modifier - The modifier of the update, without `$setOnInsert`.
+   */
+  private validateUpdate(item: T, modifier: Modifier<T>) {
+    const next = modify(deepClone(item), modifier)
+    this.emit('validate', next)
+    if (this.listenerCount('validate.update') > 0) {
+      this.emit('validate.update', deepClone(next), deepClone(item), modifier)
+    }
   }
 
   private async withPushState<ReturnType>(
@@ -1047,6 +1100,9 @@ export default class Collection<
       ...item,
     } as T
     this.emit('validate', itemWithId)
+    if (this.listenerCount('validate.insert') > 0) {
+      this.emit('validate.insert', deepClone(itemWithId))
+    }
 
     const newItem = await this.withPushState(() => this.backend.insert(itemWithId))
 
@@ -1099,9 +1155,9 @@ export default class Collection<
     // something is waiting to inspect it: a validator gets to refuse the write, and it can only do
     // that beforehand. Otherwise the backend's own answer says everything there is to know — what
     // it returns is what changed, and an empty answer is what turns an upsert into an insert.
-    if (this.listenerCount('validate') > 0) {
+    if (this.isValidating('validate.update')) {
       const item = await this.getItem<true>(selector, { async: true })
-      if (item != null) this.emit('validate', modify(deepClone(item), restModifier))
+      if (item != null) this.validateUpdate(item, restModifier)
     }
 
     const { items: changes, previousItems } = splitWriteResult(
@@ -1147,11 +1203,9 @@ export default class Collection<
     const { $setOnInsert, ...restModifier } = modifier
 
     // See `updateOne`: the items are only fetched up front for the sake of a validator.
-    if (this.listenerCount('validate') > 0) {
+    if (this.isValidating('validate.update')) {
       const items = await this.getItems<true>(selector, { async: true })
-      for (const item of items) {
-        this.emit('validate', modify(deepClone(item), restModifier))
-      }
+      for (const item of items) this.validateUpdate(item, restModifier)
     }
 
     const { items: changes, previousItems } = splitWriteResult(
@@ -1197,9 +1251,15 @@ export default class Collection<
     if (!selector) throw new Error('Invalid selector')
 
     // See `updateOne`: the item is only fetched up front for the sake of a validator.
-    if (this.listenerCount('validate') > 0) {
+    if (this.isValidating('validate.replace')) {
       const item = await this.getItem<true>(selector, { async: true })
-      if (item != null) this.emit('validate', { id: item.id, ...replacement } as T)
+      if (item != null) {
+        const next = { id: item.id, ...replacement } as T
+        this.emit('validate', next)
+        if (this.listenerCount('validate.replace') > 0) {
+          this.emit('validate.replace', deepClone(next), deepClone(item))
+        }
+      }
     }
 
     const { items: changes, previousItems } = splitWriteResult(
@@ -1227,6 +1287,12 @@ export default class Collection<
     if (this.isDisposed) throw new Error('Collection is disposed')
     if (!selector) throw new Error('Invalid selector')
 
+    // See `updateOne`: the item is only fetched up front for the sake of a validator.
+    if (this.listenerCount('validate.remove') > 0) {
+      const item = await this.getItem<true>(selector, { async: true })
+      if (item != null) this.emit('validate.remove', deepClone(item))
+    }
+
     const removedItems = await this.withPushState(() => this.backend.removeOne(selector))
 
     if (removedItems.length > 0) this.emit('removed', removedItems[0])
@@ -1244,6 +1310,12 @@ export default class Collection<
   public async removeMany(selector: Selector<T>) {
     if (this.isDisposed) throw new Error('Collection is disposed')
     if (!selector) throw new Error('Invalid selector')
+
+    // See `updateOne`: the items are only fetched up front for the sake of a validator.
+    if (this.listenerCount('validate.remove') > 0) {
+      const items = await this.getItems<true>(selector, { async: true })
+      for (const item of items) this.emit('validate.remove', deepClone(item))
+    }
 
     const removedItems = await this.withPushState(() => this.backend.removeMany(selector))
 
