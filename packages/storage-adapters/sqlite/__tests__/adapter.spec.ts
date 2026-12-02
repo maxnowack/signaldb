@@ -6,8 +6,6 @@ import createSQLiteAdapter from '../src'
 import type { SQLiteDriver } from '../src'
 import createNodeDriver from './createNodeDriver'
 
-type Item = { id: string, name?: string, count?: number, done?: boolean, meta?: { tag: string } }
-
 const cleanupPaths: string[] = []
 
 afterEach(async () => {
@@ -23,6 +21,7 @@ afterEach(async () => {
  * @returns The adapter and its driver.
  */
 async function withAdapter(tableName = 'items', driver: SQLiteDriver = createNodeDriver().driver) {
+  type Item = { id: string, name?: string, count?: number, done?: boolean, meta?: { tag: string } }
   const adapter = createSQLiteAdapter<Item>(driver, tableName)
   await adapter.setup()
   return { adapter, driver }
