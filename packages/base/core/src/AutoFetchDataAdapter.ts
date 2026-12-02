@@ -712,13 +712,16 @@ export default class AutoFetchDataAdapter implements DataAdapter {
       const current = perColObservers?.get(key)?.count ?? 0
       perColObservers?.set(key, { selector, count: current + 1 })
 
-      // cancel scheduled purge if any
+      // cancel scheduled purge if any; its selector's items are still cached
       const timeouts = this.observerTimeouts.get(collection.name)
-      const t = timeouts?.get(key)
-      if (t) clearTimeout(t)
+      const pendingPurge = timeouts?.get(key)
+      if (pendingPurge) {
+        clearTimeout(pendingPurge)
+        timeouts?.delete(key)
+      }
 
       // Kick async fetch on first observer
-      if (current === 0) {
+      if (current === 0 && !pendingPurge) {
         const fetches = this.firstFetches.get(collection.name)
         const firstFetch = this.fetchAndIngest(collection.name, selector)
           // eslint-disable-next-line unicorn/prefer-await -- keeps the settle timing awaited by fulfillQuery
@@ -742,13 +745,13 @@ export default class AutoFetchDataAdapter implements DataAdapter {
       const current = perColObservers?.get(key)?.count ?? 0
       const remaining = Math.max(0, current - 1)
 
-      if (remaining > 0) {
-        perColObservers?.set(key, { selector, count: remaining })
-        return
-      }
+      perColObservers?.set(key, { selector, count: remaining })
+      if (remaining > 0) return
 
       // schedule purge of auto-fetched items for this selector
+      const timeouts = this.observerTimeouts.get(collection.name)
       const doPurge = () => {
+        timeouts?.delete(key)
         perColObservers?.delete(key)
         void this.purgeSelector(collection.name, selector).catch(this.onError)
       }
@@ -756,7 +759,6 @@ export default class AutoFetchDataAdapter implements DataAdapter {
       if (this.purgeDelay === 0) {
         doPurge()
       } else {
-        const timeouts = this.observerTimeouts.get(collection.name)
         const t = timeouts?.get(key)
         if (t) clearTimeout(t)
         timeouts?.set(key, setTimeout(doPurge, this.purgeDelay))
