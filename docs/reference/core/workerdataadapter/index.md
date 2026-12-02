@@ -119,7 +119,7 @@ comparison baseline. Other collections continue to notify normally.
 ## `WorkerDataAdapterHost`
 
 ```ts
-new WorkerDataAdapterHost(context: WorkerDataAdapterHostEndpoint, options: {
+new WorkerDataAdapterHost(context: WorkerDataAdapterHostEndpoint | null, options: {
   id?: string
   storage: (name: string) => StorageAdapter<any, any>
   onError?: (error: Error) => void
@@ -133,12 +133,46 @@ host uses — `self` inside a worker:
 ```ts
 interface WorkerDataAdapterHostEndpoint {
   addEventListener: (type: 'message', listener: (event: MessageEvent) => any) => void
+  removeEventListener?: (type: 'message', listener: (event: MessageEvent) => any) => void
   postMessage: (message: any) => void
 }
 ```
 
 * `storage`: Called once per collection with the collection's name. Required.
 * `onError`: Called when something fails inside the worker. Worth wiring up — an error thrown in a worker with nowhere to go is invisible from the main thread.
+
+### Serving several adapters
+
+One host can serve more than one `WorkerDataAdapter` — several tabs connected
+to a `SharedWorker`, or several windows of an Electron app (see
+[`@signaldb/electron`](/reference/electron/)). Pass `null` as the context if
+there is no first endpoint, and add each one with `connect`:
+
+```ts
+host.connect(endpoint: WorkerDataAdapterHostEndpoint): () => Promise<void>
+```
+
+```js
+// shared-worker.js
+const host = new WorkerDataAdapterHost(null, { storage })
+
+self.addEventListener('connect', (event) => {
+  const [port] = event.ports
+  host.connect(port)
+  port.start()
+})
+```
+
+All connections work on the same storage. A write through one of them reaches
+the live queries of every other, and each query's updates go only to the
+connections that registered it. A collection's storage is set up when the first
+connection registers it and released when the last one is gone.
+
+`connect` returns a function that disconnects the endpoint again: it stops
+listening (through `removeEventListener`, if the endpoint has one) and releases
+the collections and queries that connection registered. Call it when the other
+side goes away — a closed tab or window never says goodbye on its own. An
+adapter that was disconnected receives no further answers.
 
 ## Queries are asynchronous
 

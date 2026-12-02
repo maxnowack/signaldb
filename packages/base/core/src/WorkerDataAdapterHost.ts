@@ -24,10 +24,22 @@ export interface WorkerDataAdapterHostEndpoint {
    */
   addEventListener: (type: 'message', listener: (event: MessageEvent) => any) => void,
   /**
+   * Unsubscribes from messages from the `WorkerDataAdapter`. Only needed for an endpoint that is
+   * disconnected again (see `WorkerDataAdapterHost#connect`).
+   */
+  removeEventListener?: (type: 'message', listener: (event: MessageEvent) => any) => void,
+  /**
   Sends a message to the `WorkerDataAdapter`.
    */
   postMessage: (message: any) => void,
 }
+
+const connectionScopedMethods = new Set([
+  'registerCollection',
+  'unregisterCollection',
+  'registerQuery',
+  'unregisterQuery',
+])
 
 interface WorkerDataAdapterHostOptions {
   /**
@@ -53,18 +65,22 @@ interface WorkerDataAdapterHostOptions {
 
 type CollectionMethods<T extends BaseItem<I>, I = any> = {
   registerCollection: (
+    connection: WorkerDataAdapterHostEndpoint,
     collectionName: string,
     indices: string[],
   ) => Promise<void>,
   unregisterCollection: (
+    connection: WorkerDataAdapterHostEndpoint,
     collectionName: string,
   ) => Promise<void>,
   registerQuery: <O extends QueryOptions<T>>(
+    connection: WorkerDataAdapterHostEndpoint,
     collectionName: string,
     selector: Selector<T>,
     options?: O,
   ) => Promise<void>,
   unregisterQuery: <O extends QueryOptions<T>>(
+    connection: WorkerDataAdapterHostEndpoint,
     collectionName: string,
     selector: Selector<T>,
     options?: O,
@@ -159,14 +175,37 @@ export default class WorkerDataAdapterHost<
     // Set when a re-read failed: `items` is still what the adapters hold, so a delta against it
     // stays coherent, but it no longer describes the store and must not be updated incrementally.
     stale?: boolean,
+    // The connections that registered this query. Its updates go to them only, and it is dropped
+    // once the last of them unregisters it.
+    holders: Set<WorkerDataAdapterHostEndpoint>,
   }>> = new Map()
+
+  private connections: Map<
+    WorkerDataAdapterHostEndpoint,
+    (event: MessageEvent) => Promise<void>
+  > = new Map()
+
+  private collectionConnections: Map<string, Set<WorkerDataAdapterHostEndpoint>> = new Map()
 
   private onError: (error: Error) => void = (error) => {
     // eslint-disable-next-line no-console
     console.error(error)
   }
 
-  protected registerCollection: CollectionMethods<T, I>['registerCollection'] = async (collectionName, indices) => {
+  protected registerCollection: CollectionMethods<T, I>['registerCollection'] = async (
+    connection,
+    collectionName,
+    indices,
+  ) => {
+    if (!this.connections.has(connection)) return
+    const connections = this.collectionConnections.get(collectionName)
+    if (connections) {
+      // Another connection registered it first; its storage is shared, not set up a second time.
+      connections.add(connection)
+      await this.storageAdapterReady.get(collectionName)
+      return
+    }
+    this.collectionConnections.set(collectionName, new Set([connection]))
     this.collectionIndices.set(collectionName, indices)
     this.queries.set(collectionName, new Map())
     this.ensureStorageAdapter(collectionName)
@@ -182,23 +221,42 @@ export default class WorkerDataAdapterHost<
     await setupPromise
   }
 
-  protected unregisterCollection: CollectionMethods<T, I>['unregisterCollection'] = async (collectionName) => {
+  protected unregisterCollection: CollectionMethods<T, I>['unregisterCollection'] = async (
+    connection,
+    collectionName,
+  ) => {
+    const connections = this.collectionConnections.get(collectionName)
+    if (connections) {
+      connections.delete(connection)
+      this.releaseQueries(collectionName, connection)
+      if (connections.size > 0) return
+      this.collectionConnections.delete(collectionName)
+    }
     try {
       await this.storageAdapterReady.get(collectionName)
     } catch {
       // Registration already reports setup failures; disposal must still release the collection.
     }
+    // Registered again while the setup was settling: the new registration owns the state now.
+    if (this.collectionConnections.has(collectionName)) return
     this.storageAdapters.delete(collectionName)
     this.storageAdapterReady.delete(collectionName)
     this.collectionIndices.delete(collectionName)
     this.queries.delete(collectionName)
   }
 
-  protected registerQuery: CollectionMethods<T, I>['registerQuery'] = async (collectionName, selector, options) => {
+  protected registerQuery: CollectionMethods<T, I>['registerQuery'] = async (
+    connection,
+    collectionName,
+    selector,
+    options,
+  ) => {
     const query = this.ensureQuery(collectionName, selector, options)
+    if (this.connections.has(connection)) query.holders.add(connection)
     const queryItems = await this.executeQuery(collectionName, selector, options)
     // Always the full result, even for a query that is already registered: whoever is registering
     // holds nothing for it yet, and a delta would be relative to a result only the host has seen.
+    // It goes to every holder, so all of them stay relative to the same result.
     this.setQueryItems(query, queryItems)
     this.emitQueryUpdate(
       collectionName,
@@ -210,10 +268,19 @@ export default class WorkerDataAdapterHost<
     )
   }
 
-  protected unregisterQuery: CollectionMethods<T, I>['unregisterQuery'] = async (collectionName, selector, options) => {
-    if (!this.queries.get(collectionName)) throw new Error(`Collection ${collectionName} not initialized!`)
+  protected unregisterQuery: CollectionMethods<T, I>['unregisterQuery'] = async (
+    connection,
+    collectionName,
+    selector,
+    options,
+  ) => {
+    const collectionQueries = this.queries.get(collectionName)
+    if (!collectionQueries) throw new Error(`Collection ${collectionName} not initialized!`)
     const id = queryId(selector, options)
-    this.queries.get(collectionName)?.delete(id)
+    const query = collectionQueries.get(id)
+    if (!query) return
+    query.holders.delete(connection)
+    if (query.holders.size === 0) collectionQueries.delete(id)
   }
 
   protected insert: CollectionMethods<T, I>['insert'] = async (collectionName, input) => {
@@ -426,7 +493,8 @@ export default class WorkerDataAdapterHost<
   /**
    * Creates a `WorkerDataAdapterHost`, starts handling messages, and reports itself ready to the
    * `WorkerDataAdapter`.
-   * @param workerContext - The endpoint to communicate with the main thread.
+   * @param workerContext - The endpoint to communicate with the main thread, or `null` to start
+   * without one and add every endpoint through `connect`.
    * @param options - Configuration of the host.
    * @param options.id - Must match the adapter's `id` (default: `'default-worker-data-adapter'`).
    * @param options.storage - Returns the storage adapter for a collection name.
@@ -435,7 +503,7 @@ export default class WorkerDataAdapterHost<
    * @param options.log - Receives a log line for every message handled.
    */
   constructor(
-    private workerContext: WorkerDataAdapterHostEndpoint,
+    private workerContext: WorkerDataAdapterHostEndpoint | null,
     private options: WorkerDataAdapterHostOptions,
   ) {
     this.id = this.options.id || 'default-worker-data-adapter'
@@ -444,24 +512,38 @@ export default class WorkerDataAdapterHost<
     }
     if (this.options.log) this.log = this.options.log
 
-    this.workerContext.addEventListener('message', async (event: MessageEvent) => {
-      try {
-        const { workerId, id, method, args } = event.data as {
-          id: string,
-          workerId: string,
-          method: keyof CollectionMethods<T, I>,
-          args: any[],
-        }
-        await this.handleMessage(workerId, id, method, args)
-      } catch (error) {
-        this.onError(error as Error)
-      }
-    })
-    this.respond('ready', null, null, 'ready')
+    if (this.workerContext) this.connect(this.workerContext)
   }
 
-  private respond(id: string, data: any, error: Error | null = null, type: 'response' | 'queryUpdate' | 'ready' = 'response') {
-    this.workerContext.postMessage({ id, workerId: this.id, type, data, error })
+  private async disconnect(endpoint: WorkerDataAdapterHostEndpoint) {
+    const listener = this.connections.get(endpoint)
+    if (!listener) return
+    this.connections.delete(endpoint)
+    endpoint.removeEventListener?.('message', listener)
+    const collectionNames = [...this.collectionConnections]
+      .filter(([, connections]) => connections.has(endpoint))
+      .map(([collectionName]) => collectionName)
+    await Promise.all(collectionNames.map(collectionName =>
+      this.unregisterCollection(endpoint, collectionName)))
+  }
+
+  private releaseQueries(collectionName: string, connection: WorkerDataAdapterHostEndpoint) {
+    const collectionQueries = this.queries.get(collectionName)
+    if (!collectionQueries) return
+    for (const [id, query] of collectionQueries) {
+      query.holders.delete(connection)
+      if (query.holders.size === 0) collectionQueries.delete(id)
+    }
+  }
+
+  private send(
+    endpoint: WorkerDataAdapterHostEndpoint,
+    id: string,
+    data: any,
+    error: Error | null = null,
+    type: 'response' | 'queryUpdate' | 'ready' = 'response',
+  ) {
+    endpoint.postMessage({ id, workerId: this.id, type, data, error })
   }
 
   private async handleMessage(
@@ -469,12 +551,16 @@ export default class WorkerDataAdapterHost<
     id: string,
     method: keyof CollectionMethods<T, I>,
     args: any[],
+    connection = this.workerContext,
   ) {
-    if (workerId !== this.id) return
+    if (!connection || workerId !== this.id) return
+    const respond = (data: any, error: Error | null = null) => {
+      this.send(connection, id, data, error)
+    }
 
     const fn = this[method] as any
     if (typeof fn !== 'function') {
-      this.respond(id, null, new Error(`Method ${method} not found`))
+      respond(null, new Error(`Method ${method} not found`))
       return
     }
 
@@ -498,10 +584,12 @@ export default class WorkerDataAdapterHost<
       } catch (error) {
         if (method !== 'unregisterCollection') throw error
       }
-      const result = await fn.apply(this, args)
-      this.respond(id, result)
+      const result = connectionScopedMethods.has(method)
+        ? await fn.call(this, connection, ...args)
+        : await fn.apply(this, args)
+      respond(result)
     } catch (error) {
-      this.respond(id, null, error as Error)
+      respond(null, error as Error)
     }
   }
 
@@ -546,7 +634,7 @@ export default class WorkerDataAdapterHost<
     const id = queryId(selector, options)
     let query = this.queries.get(collectionName)?.get(id)
     if (!query) {
-      query = { selector, options, items: null }
+      query = { selector, options, items: null, holders: new Set() }
       this.queries.get(collectionName)?.set(id, query)
     }
     return query
@@ -578,6 +666,8 @@ export default class WorkerDataAdapterHost<
     const id = queryId(selector, options)
     const collectionQueries = this.queries.get(collectionName)
     if (!collectionQueries) throw new Error(`Collection ${collectionName} not initialized!`)
+    const holders = collectionQueries.get(id)?.holders
+    if (!holders) return
 
     // `qid` is what the adapter routes on. It is derived from the same selector/options pair the
     // adapter registered the query with, so sending it saves every recipient from re-deriving it.
@@ -586,13 +676,16 @@ export default class WorkerDataAdapterHost<
     // because the recipient holds nothing yet, every answer after it carries only what changed.
     // Everything in this message is structurally cloned on its way out of the worker, which is why
     // it matters that editing one field of one row no longer costs a copy of the entire result.
-    this.respond(
-      id,
-      { collectionName, qid: id, selector, options, state, error, items, delta },
-      // The adapter reads a query's error from the message, not from `data`.
-      error,
-      'queryUpdate',
-    )
+    for (const holder of holders) {
+      this.send(
+        holder,
+        id,
+        { collectionName, qid: id, selector, options, state, error, items, delta },
+        // The adapter reads a query's error from the message, not from `data`.
+        error,
+        'queryUpdate',
+      )
+    }
   }
 
   private ensureStorageAdapter(name: string) {
@@ -679,5 +772,36 @@ export default class WorkerDataAdapterHost<
         delta,
       )
     }))
+  }
+
+  /**
+   * Serves one more `WorkerDataAdapter` from this host, for instance a second tab connected to a
+   * `SharedWorker` or a second window of an Electron app. Every connection works on the same
+   * storage: a write through one of them reaches the live queries of all others. The adapter on
+   * the other end is told the host is ready as soon as it is connected.
+   * @param endpoint - The endpoint of the additional `WorkerDataAdapter`.
+   * @returns A function that disconnects the endpoint again. It releases the collections and
+   * queries that connection registered and resolves once that is done.
+   */
+  public connect(endpoint: WorkerDataAdapterHostEndpoint): () => Promise<void> {
+    if (!this.connections.has(endpoint)) {
+      const listener = async (event: MessageEvent) => {
+        try {
+          const { workerId, id, method, args } = event.data as {
+            id: string,
+            workerId: string,
+            method: keyof CollectionMethods<T, I>,
+            args: any[],
+          }
+          await this.handleMessage(workerId, id, method, args, endpoint)
+        } catch (error) {
+          this.onError(error as Error)
+        }
+      }
+      this.connections.set(endpoint, listener)
+      endpoint.addEventListener('message', listener)
+      this.send(endpoint, 'ready', null, null, 'ready')
+    }
+    return () => this.disconnect(endpoint)
   }
 }
