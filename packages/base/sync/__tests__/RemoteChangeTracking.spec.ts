@@ -100,4 +100,31 @@ describe('remote change tracking', () => {
     expect(insertChange).toHaveBeenCalledTimes(2)
     await expect(collection.find({}, { async: true }).count()).resolves.toBe(0)
   })
+
+  it('does not record the items a sync removes to match the snapshot as local changes', async () => {
+    const changes = memoryStorageAdapter()
+    const insertChange = vi.spyOn(changes, 'insert')
+    const collection = new Collection<{ id: string, value: number }>('items', new DefaultDataAdapter())
+    await collection.insert({ id: 'stale', value: 1 })
+    const push = vi.fn()
+    const manager = new SyncManager({
+      autostart: false,
+      dataAdapter: new DefaultDataAdapter({
+        storage: name => name.endsWith('-changes') ? changes : undefined,
+      }),
+      pull: async () => ({ items: [{ id: 'remote', value: 1 }] }),
+      push,
+    })
+    manager.addCollection(collection, { name: 'items' })
+    onTestFinished(async () => {
+      await manager.dispose()
+      await collection.dispose()
+    })
+    await manager.sync('items')
+    await manager.sync('items')
+    expect(insertChange).not.toHaveBeenCalled()
+    expect(push).not.toHaveBeenCalled()
+    await expect(collection.find({}, { async: true }).fetch())
+      .resolves.toEqual([{ id: 'remote', value: 1 }])
+  })
 })
