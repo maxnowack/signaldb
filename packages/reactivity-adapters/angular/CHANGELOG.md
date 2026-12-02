@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 * The adapter now implements `isInScope`. A query run outside an Angular reactive context (an `effect`, a `computed` or a template) is no longer reactive, so it no longer leaves behind a dependency that nothing ever cleans up, and you no longer have to pass `{ reactive: false }` to it. Read such a query with `{ async: true }`, since a synchronous read outside a reactive context now logs the `Cursor.depend()` warning.
+* New `effect` export, a drop-in replacement for Angular's `effect()` that cleans up the queries run in it automatically, before the effect runs again and when it is destroyed. Import it from `@signaldb/angular` instead of `@angular/core` and drop the manual `cursor.cleanup()` calls. Its `onCleanup` can be called any number of times on every supported Angular version, while Angular 17 and 18 keep only the last function registered with their own `onCleanup`. Queries run in Angular's own `effect()`, in a `computed()` or in a template still need `cursor.cleanup()`.
 
 ## [2.0.0] - 2026-10-27
 
