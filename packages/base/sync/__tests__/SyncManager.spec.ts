@@ -1406,6 +1406,7 @@ it('should start sync after collection is ready', async () => {
   })
 
   const collection = withAsyncQueries(new Collection<TestItem, string, any>({
+    // eslint-disable-next-line @typescript-eslint/no-deprecated
     persistence: mockStorageAdapter,
   }))
   let isPersistenceInitialized = false
@@ -1704,6 +1705,7 @@ it('should trigger sync when using $set on an array to modify an object/item inl
   }
   const fakeDatabasePosts: ItemType[] = []
 
+  // eslint-disable-next-line @typescript-eslint/no-deprecated
   const posts = withAsyncQueries(new Collection({ name: 'posts' }))
   const pull = vi.fn<() => Promise<LoadResponse<any>>>().mockImplementation(async () => ({
     items: fakeDatabasePosts,

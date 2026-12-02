@@ -240,7 +240,7 @@ operation is part of its behavior, not an implementation detail.
   feature — a single unsupported array method once made the whole adapter
   unusable on Hermes.
 - **(MUST)** Every sibling `@signaldb/*` package a package imports is listed in
-  `rollupOptions.external` in that package's `vite.config.mts`. A missing entry
+  `rolldownOptions.external` in that package's `vite.config.mts`. A missing entry
   bundles a second copy of core into the adapter's `dist`, which a consumer
   pays for in bundle size and in two `Collection` implementations that do not
   share state.

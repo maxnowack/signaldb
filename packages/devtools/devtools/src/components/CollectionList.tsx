@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react'
+import { useMemo } from 'react'
 import type { Collection } from '@signaldb/core'
 import dataStore from '../models/dataStore'
 import List from './List'

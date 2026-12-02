@@ -6,7 +6,7 @@
     "outDir": "dist",
     "allowImportingTsExtensions": false,
     // This package is built by `tsc`, not by vite, so it has no
-    // `rollupOptions.external` to keep siblings out of its output. The root
+    // `rolldownOptions.external` to keep siblings out of its output. The root
     // config maps `@signaldb/*` onto the packages' *sources*, which would make
     // tsc compile all of core into this package's `dist`. Clearing the mapping
     // resolves `@signaldb/core` through node_modules to its built types

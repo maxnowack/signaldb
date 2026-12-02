@@ -62,7 +62,7 @@ describe('DefaultDataAdapter', () => {
       // Suppress expected async teardown-time errors from background setup
       onError: () => {},
     })
-    const c = new Collection<Item, string, Item>('p', adapter, { persistence })
+    const c = new Collection<Item, string, Item>('p', adapter)
     const backend = adapter.createCollectionBackend<Item, string, Item>(c, [])
     await backend.dispose()
     expect(teardown).toHaveBeenCalled()
@@ -286,7 +286,7 @@ describe('DefaultDataAdapter', () => {
       storage: () => persistence,
       onError,
     })
-    const c = new Collection<Item, string, Item>('on-error', adapter, { persistence })
+    const c = new Collection<Item, string, Item>('on-error', adapter)
     const backend = adapter.createCollectionBackend<Item, string, Item>(c, [])
     try {
       await backend.isReady()

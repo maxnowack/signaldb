@@ -11,7 +11,7 @@ export default defineConfig({
   base: '/examples/',
   build: {
     outDir: 'dist',
-    rollupOptions: {
+    rolldownOptions: {
       input: {
         index: resolvePath('index.html'),
         appwrite: resolvePath('appwrite/index.html'),

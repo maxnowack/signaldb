@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import styled from 'styled-components'
 import Logo from '../components/Logo'
 import colors from '../colorPalette'

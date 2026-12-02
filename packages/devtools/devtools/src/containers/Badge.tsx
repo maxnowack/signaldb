@@ -1,4 +1,5 @@
-import React, { useMemo } from 'react'
+import type React from 'react'
+import { useMemo } from 'react'
 import styled from 'styled-components'
 import dataStore from '../models/dataStore'
 import settingsStore from '../models/settingsStore'

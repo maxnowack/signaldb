@@ -1,4 +1,4 @@
-import React from 'react'
+import type React from 'react'
 import styled from 'styled-components'
 import colors from '../colorPalette'
 import settingsStore from '../models/settingsStore'
