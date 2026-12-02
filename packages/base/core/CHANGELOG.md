@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+* Worker-backed collection readiness now waits for registration and storage setup to finish, and rejects if setup fails. Disposing a collection whose registration failed still releases its host resources. Repeated readiness checks reuse the same acknowledgment.
+
 ## [2.1.0] - 2026-12-02
 
 ### Added

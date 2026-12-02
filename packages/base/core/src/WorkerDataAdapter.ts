@@ -127,6 +127,7 @@ interface PendingWriteState {
  * `WorkerDataAdapterHost` inside the worker and keeps only the results of the active queries on
  * the main thread, which the host updates with deltas. Writes that are still in flight are
  * applied optimistically to those results until the worker confirms or rejects them.
+ * Collection readiness waits for registration and storage setup, and rejects if either fails.
  * Collection batches defer optimistic query notifications until that collection's batch ends;
  * explicit reads within the batch still see the current pending writes.
  */
@@ -412,10 +413,16 @@ export default class WorkerDataAdapter implements DataAdapter {
     if (this.isDisposed) {
       throw new Error('WorkerDataAdapter is disposed')
     }
-    if (method !== 'isReady') {
+    if (method !== 'isReady' && method !== 'registerCollection') {
       const collectionReady = this.collectionReady.get(collectionName)
       if (!collectionReady) throw new Error(`Collection "${collectionName}" is not registered in WorkerDataAdapter`)
-      await collectionReady
+      if (method === 'unregisterCollection') {
+        try {
+          await collectionReady
+        } catch { /* failed registration still needs cleanup */ }
+      } else {
+        await collectionReady
+      }
     }
     return new Promise((resolve, reject) => {
       const messageId = randomId()
@@ -919,8 +926,10 @@ export default class WorkerDataAdapter implements DataAdapter {
   ): CollectionBackend<T, I> {
     this.collections.set(collection.name, collection)
     this.queries[collection.name] = new Map()
-    this.execInBackground('registerCollection', collection.name, [indices])
-    this.collectionReady.set(collection.name, this.exec('isReady', collection.name))
+    const registration = this.exec<void>('registerCollection', collection.name, indices)
+    this.collectionReady.set(collection.name, registration)
+    // eslint-disable-next-line unicorn/prefer-await -- marks initialization rejection handled synchronously
+    registration.catch(error => this.log('registerCollection', 'failed', error))
     this.batchExecutionHelpers.set(
       collection.name,
       batchOnNextTick<string>(async (method, args) => this.exec(method, collection.name, args)),
