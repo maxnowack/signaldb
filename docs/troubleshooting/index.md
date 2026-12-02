@@ -71,6 +71,11 @@ A write you neither await nor give a `.catch()` turns its failure into an unhand
 
 **Solution:** The `AsyncDataAdapter`, the `AutoFetchDataAdapter` and the `WorkerDataAdapterHost` read and write everything through a storage adapter, and this collection has none. Check that the `storage` option is set and that the function returns a storage adapter for *this* collection's name — a factory that only knows some names returns `undefined` for the others. (Leaving the option out altogether is fine for the `AutoFetchDataAdapter`, which then caches in memory.) The error also appears for operations that were still running when the collection was disposed. (The `DefaultDataAdapter` never throws it: without storage it simply keeps the collection in memory.)
 
+## Error: "The collection '&lt;name&gt;' cannot be synced"
+**Problem:** `SyncManager#addCollection` throws `The collection '<name>' cannot be synced. Its data adapter fetches and purges items on its own…`.
+
+**Solution:** The collection is an [`AutoFetchCollection`](/reference/core/autofetchcollection/). Its [`AutoFetchDataAdapter`](/reference/core/autofetchdataadapter/) decides itself which items exist — it stores what it fetched and purges it again — while the sync engine assumes it owns the collection's data, so the two cannot work on the same collection. Fetch on demand *or* sync. For data that has to be synced, use a collection backed by a `DefaultDataAdapter` or an `AsyncDataAdapter`.
+
 ## A list is empty although there is data
 **Problem:** A reactive query renders an empty list or a count of zero, at least for a moment, even though matching items exist.
 

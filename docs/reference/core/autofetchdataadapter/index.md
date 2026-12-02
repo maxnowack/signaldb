@@ -146,3 +146,13 @@ does not reject it. The failure goes to `onError`, and the collection emits
 ```js
 await dataAdapter.refetch('posts', { authorId: 'user1' })
 ```
+
+## Not for synced collections
+
+Do not add a collection backed by this adapter to a
+[`SyncManager`](/reference/sync/). The adapter decides which items exist — it
+writes what it fetched and purges it again — while the sync engine assumes it
+owns the collection's data. `SyncManager#addCollection` rejects an
+[`AutoFetchCollection`](/reference/core/autofetchcollection/) with an error. It
+still accepts a plain `Collection` on this adapter, so that existing setups keep
+working, but the conflict is the same.

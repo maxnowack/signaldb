@@ -95,6 +95,8 @@ Adding a collection registers `added`, `changed` and `removed` listeners on it. 
 
 A collection can only be synced by one registration at a time. `addCollection` throws if the collection is already registered under another name, or in another `SyncManager` that hasn't been disposed. Call [`removeCollection`](#removecollection-name) or [`dispose`](#dispose) on the previous registration first.
 
+An [`AutoFetchCollection`](/reference/core/autofetchcollection/) cannot be synced, and `addCollection` throws for it. Its adapter stores what it fetched and purges it again, while the sync engine assumes it owns the collection's data. Use a collection backed by a `DefaultDataAdapter` or an `AsyncDataAdapter` for synced data. A plain `Collection` backed by an [`AutoFetchDataAdapter`](/reference/core/autofetchdataadapter/) is still accepted for compatibility, but has the same conflict.
+
 ### `removeCollection(name)`
 
 Removes a collection from the sync manager. This pauses the sync process for the collection and detaches all event listeners the sync manager attached to it. The collection itself isn't disposed and stays usable afterwards. Listeners registered by your application are left untouched.
