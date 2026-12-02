@@ -4,9 +4,8 @@ import { Collection } from '../src'
 import createStorageAdapter from '../src/createStorageAdapter'
 import type Selector from '../src/types/Selector'
 
-type Item = { id: string, x?: number }
-
 describe('DefaultDataAdapter', () => {
+  type Item = { id: string, x?: number }
   it('exercises query state, caching and emitter missing error', () => {
     const adapter = new DefaultDataAdapter()
     const col = new Collection<Item, string, Item>('def', adapter)

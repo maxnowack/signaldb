@@ -905,9 +905,9 @@ export default class WorkerDataAdapter implements DataAdapter {
       // An update that says nothing about the items leaves them alone. A query going back to
       // `'active'` while it is recomputed is exactly that, and letting it blank the result would
       // leave every reader of this query with nothing to show until the recomputation lands.
-      ...update.items
+      ...(update.items
         ? { items: update.items, itemsById: undefined }
-        : { items: existing?.items ?? [] },
+        : { items: existing?.items ?? [] }),
     }
     collectionQueries.set(id, newState)
     this.queries[collectionName] = collectionQueries
@@ -1013,9 +1013,9 @@ export default class WorkerDataAdapter implements DataAdapter {
       onQueryStateChange: (selector, options, callback) => {
         this.updateQuery(collection.name, { selector, options }, {
           stateChangeCallbacks: [
-            ...this.queries[collection.name]?.get(
+            ...(this.queries[collection.name]?.get(
               queryId(selector, options),
-            )?.stateChangeCallbacks || [],
+            )?.stateChangeCallbacks || []),
             callback,
           ],
         })

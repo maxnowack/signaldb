@@ -110,8 +110,8 @@ export default class DefaultDataAdapter implements DataAdapter {
   }
 
   private ensureStorageAdapter(name: string) {
-    if (this.storageAdapters.get(name)) return // already created
-    if (!this.options.storage) return // no storage function provided
+    // already created, or no storage function provided
+    if (this.storageAdapters.get(name) || !this.options.storage) return
     const adapter = this.options.storage(name)
     if (!adapter) return // no adapter returned
     this.storageAdapters.set(name, adapter)
@@ -205,7 +205,7 @@ export default class DefaultDataAdapter implements DataAdapter {
 
       // A query cached before the load still holds the items it saw then; the
       // load replaced them wholesale, so each one is executed again.
-      const activeQueries = [...this.activeQueries.get(collection.name)?.values() ?? []]
+      const activeQueries = [...(this.activeQueries.get(collection.name)?.values() ?? [])]
       for (const { selector, options } of activeQueries) {
         this.executeAndCacheQuery(collection, selector, options)
       }
@@ -330,7 +330,7 @@ export default class DefaultDataAdapter implements DataAdapter {
     const flatItems = [...changes.added, ...changes.modified, ...changes.removed]
     const itemIds = new Set(flatItems.map(i => i.id))
     const queries = [
-      ...this.activeQueries.get(collection.name)?.values() ?? [],
+      ...(this.activeQueries.get(collection.name)?.values() ?? []),
     ].filter(({ selector, options }) => {
       const idsInQuery = this.cachedQueryResults.get(collection.name)
         ?.get(queryId(selector, options))

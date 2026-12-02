@@ -98,6 +98,9 @@ export default defineConfig(
       // as a side effect of importing a package, so the rule is enabled for that below.
       'unicorn/no-top-level-side-effects': 'off',
       'unicorn/prefer-event-target': 'off',
+      // The public API takes positional arguments by design (`find(selector, options)`,
+      // `new Collection(name, dataAdapter, options)`), mirroring MongoDB.
+      'unicorn/prefer-options-parameter': 'off',
       // The package directories follow the monorepo layout (packages/reactivity-adapters/…), which is
       // not renamed for a lint rule; file names are still checked.
       'unicorn/filename-case': ['error', {

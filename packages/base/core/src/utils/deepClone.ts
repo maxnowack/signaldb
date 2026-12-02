@@ -59,6 +59,7 @@ export function clone<T>(value: T): T {
  */
 export default function deepClone<T>(object: T): T {
   // If structuredClone is available, use it
+  // eslint-disable-next-line unicorn/prefer-ternary -- keeps the istanbul ignore on the fallback alone
   if (typeof structuredClone === 'function') return structuredClone(object)
 
   // Otherwise, perform a manual deep clone

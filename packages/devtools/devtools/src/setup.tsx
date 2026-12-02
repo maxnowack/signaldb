@@ -8,10 +8,8 @@ const isClientside = typeof document !== 'undefined'
  * Sets up the development tools if running on the client side.
  */
 function setupDevtools() {
-  if (!isClientside) return
-
-  // return if devtools root already exists
-  if (document.querySelector('#signaldb-devtools-root')) return
+  // return if not on the client or if the devtools root already exists
+  if (!isClientside || document.querySelector('#signaldb-devtools-root')) return
 
   const devtoolsRootElement = document.createElement('div')
   devtoolsRootElement.id = 'signaldb-devtools-root'

@@ -2,8 +2,6 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import createOPFSAdapter from '../src'
 
-type Item = { id: string, name?: string, value?: string, tag?: string, data?: Record<string, any> }
-
 /**
  * In-memory mock of OPFS (Origin Private File System)
  * so the adapter can run in happy-dom.
@@ -302,6 +300,14 @@ describe('OPFS storage adapter', () => {
   })
 
   describe('additional', () => {
+    type Item = {
+      id: string,
+      name?: string,
+      value?: string,
+      tag?: string,
+      data?: Record<string, any>,
+    }
+
     beforeEach(() => {
       // Clear state
       for (const k of Object.keys(fileContents)) delete fileContents[k]

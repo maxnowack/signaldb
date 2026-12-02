@@ -438,7 +438,7 @@ export default class Collection<
     // eslint-disable-next-line @typescript-eslint/no-deprecated
     const persistence = options.persistence
     const dataAdapter = maybeDataAdapter || new DefaultDataAdapter({
-      ...persistence && { storage: () => persistence },
+      ...(persistence && { storage: () => persistence }),
     })
 
     Collection.collections.push(this)

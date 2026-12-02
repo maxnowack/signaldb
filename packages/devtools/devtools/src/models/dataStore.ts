@@ -37,7 +37,7 @@ const handlers = {
     selector: Selector<any> | undefined,
     options: FindOptions<any, false> | undefined,
   ) => {
-    let newQueries = [...dataStore.getItem('queries')?.items || []]
+    let newQueries = [...(dataStore.getItem('queries')?.items || [])]
     // increase the count of the query with same selector and options if it exists
     let isExists = false
     newQueries = newQueries.map((query) => {
@@ -63,7 +63,7 @@ const handlers = {
   },
   '_debug.getItems': (collection: Collection<any>, callstack: string, selector: Selector<any> | undefined, measuredTime: number) => {
     const newMeasuredTimes = [
-      ...dataStore.getItem('measuredTimes')?.items || [],
+      ...(dataStore.getItem('measuredTimes')?.items || []),
       {
         id: randomId(),
         collectionName: collection.name,
@@ -77,7 +77,7 @@ const handlers = {
   },
   '_debug.insert': (collection: Collection<any>, callstack: string, item: Record<string, any>) => {
     const newMutations = [
-      ...dataStore.getItem('mutations')?.items || [],
+      ...(dataStore.getItem('mutations')?.items || []),
       {
         id: randomId(),
         collectionName: collection.name,
@@ -91,7 +91,7 @@ const handlers = {
   },
   '_debug.updateOne': (collection: Collection<any>, callstack: string, selector: Selector<any>, modifier: Modifier<any>) => {
     const newMutations = [
-      ...dataStore.getItem('mutations')?.items || [],
+      ...(dataStore.getItem('mutations')?.items || []),
       {
         id: randomId(),
         collectionName: collection.name,
@@ -106,7 +106,7 @@ const handlers = {
   },
   '_debug.updateMany': (collection: Collection<any>, callstack: string, selector: Selector<any>, modifier: Modifier<any>) => {
     const newMutations = [
-      ...dataStore.getItem('mutations')?.items || [],
+      ...(dataStore.getItem('mutations')?.items || []),
       {
         id: randomId(),
         collectionName: collection.name,
@@ -121,7 +121,7 @@ const handlers = {
   },
   '_debug.replaceOne': (collection: Collection<any>, callstack: string, selector: Selector<any>, replacement: Record<string, any>) => {
     const newMutations = [
-      ...dataStore.getItem('mutations')?.items || [],
+      ...(dataStore.getItem('mutations')?.items || []),
       {
         id: randomId(),
         collectionName: collection.name,
@@ -136,7 +136,7 @@ const handlers = {
   },
   '_debug.removeOne': (collection: Collection<any>, callstack: string, selector: Selector<any>) => {
     const newMutations = [
-      ...dataStore.getItem('mutations')?.items || [],
+      ...(dataStore.getItem('mutations')?.items || []),
       {
         id: randomId(),
         collectionName: collection.name,
@@ -150,7 +150,7 @@ const handlers = {
   },
   '_debug.removeMany': (collection: Collection<any>, callstack: string, selector: Selector<any>) => {
     const newMutations = [
-      ...dataStore.getItem('mutations')?.items || [],
+      ...(dataStore.getItem('mutations')?.items || []),
       {
         id: randomId(),
         collectionName: collection.name,
@@ -227,7 +227,6 @@ function registerHandlers(currentCollections: Collection<any>[]) {
   }
 }
 
-/* eslint-disable unicorn/no-top-level-side-effects -- devtools register on import */
 settingsStore.subscribe(() => {
   registerHandlers((dataStore.getItem('collections')?.items || []) as Collection<any>[])
 })
@@ -246,6 +245,5 @@ Collection.onDispose(() => {
 })
 
 dataStore.register('queries', { items: [] })
-/* eslint-enable unicorn/no-top-level-side-effects */
 
 export default dataStore

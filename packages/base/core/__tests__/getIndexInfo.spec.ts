@@ -5,13 +5,12 @@ import type { IndexResult, SynchronousQueryFunction, AsynchronousQueryFunction }
 import type Selector from '../src/types/Selector'
 import type { FlatSelector } from '../src/types/Selector'
 
-type Item = BaseItem<string> & { a?: number, b?: number }
-
 const matchAll: IndexResult<string> = { matched: true, ids: ['1', '2'], fields: ['a'], keepSelector: false }
 const matchSubset: IndexResult<string> = { matched: true, ids: ['2'], fields: ['b'], keepSelector: false }
 const noMatch: IndexResult<string> = { matched: false }
 
 describe('getIndexInfo', () => {
+  type Item = BaseItem<string> & { a?: number, b?: number }
   it('returns default info for empty selector', () => {
     const p1: SynchronousQueryFunction<Item, string> = () => matchAll
     const info = getIndexInfo([p1], {})

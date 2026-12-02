@@ -3,9 +3,8 @@ import { Collection, DefaultDataAdapter } from '../src'
 import type { DataAdapter } from '../src'
 import createReactiveScope from './helpers/createReactiveScope'
 
-type Item = { id: string, value: number }
-
 describe('DefaultDataAdapter batch queries', () => {
+  type Item = { id: string, value: number }
   it('keeps eager custom-backend notifications deferred until the collection batch ends', async () => {
     const base = new DefaultDataAdapter()
     let publish = () => {}

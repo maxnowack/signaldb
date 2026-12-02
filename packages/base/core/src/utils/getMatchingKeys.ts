@@ -25,8 +25,7 @@ export default function getMatchingKeys<
   const result: KeyResult = { include: null, exclude: null }
   const fieldSelector = (selector as Record<string, any>)[field]
 
-  if (fieldSelector instanceof RegExp) return result
-  if (fieldSelector == null) return result
+  if (fieldSelector == null || fieldSelector instanceof RegExp) return result
 
   if (isFieldExpression(fieldSelector)) {
     // Handle $ne operator

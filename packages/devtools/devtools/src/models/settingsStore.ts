@@ -13,13 +13,13 @@ if (typeof document !== 'undefined') {
     settingsStore.patch({
       showButton: true,
       badgeType: 'collections',
-      ...JSON.parse(localStorage.getItem('signaldb_devtools_settings') || '{}') as {
+      ...(JSON.parse(localStorage.getItem('signaldb_devtools_settings') || '{}') as {
         showButton?: boolean,
         badgeType?: string,
         trackQueries?: boolean,
         trackMutations?: boolean,
         trackMeasurements?: boolean,
-      },
+      }),
     })
     settingsStore.subscribe(() => {
       localStorage.setItem('signaldb_devtools_settings', JSON.stringify(settingsStore.get()))

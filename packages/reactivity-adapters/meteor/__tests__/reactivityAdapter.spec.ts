@@ -2,9 +2,9 @@ import { describe, it, expect, vi } from 'vitest'
 import { Tracker as MeteorTracker, Dependency as BaseDependency } from 'meteor-ts-tracker'
 import createMeteorReactivityAdapter from '../src/index'
 
-type TrackerLike = typeof MeteorTracker
-
 const buildTracker = () => {
+  type TrackerLike = typeof MeteorTracker
+
   const dependSpy = vi.fn()
   const changedSpy = vi.fn()
 

@@ -18,7 +18,7 @@ export default function projectItems<T extends BaseItem>(
   if (!fields) return items
   const isIdExcluded = fields.id === 0
   return items.map(item => ({
-    ...!isIdExcluded && { id: item.id },
+    ...(!isIdExcluded && { id: item.id }),
     ...project(item, fields),
   }))
 }

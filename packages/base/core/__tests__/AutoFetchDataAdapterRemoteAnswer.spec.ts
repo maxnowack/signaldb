@@ -3,8 +3,6 @@ import { Collection, AutoFetchDataAdapter } from '../src'
 import memoryStorageAdapter from './helpers/memoryStorageAdapter'
 import createReactiveScope from './helpers/createReactiveScope'
 
-type Post = { id: string, title?: string }
-
 /**
  * Creates a promise together with the function that resolves it.
  * @template T - The type of the value the promise resolves to.
@@ -18,6 +16,8 @@ function deferred<T>() {
 const scope = createReactiveScope()
 
 describe('AutoFetchDataAdapter answers a query from the remote source', () => {
+  type Post = { id: string, title?: string }
+
   it('resolves an async query only after the first remote fetch for its selector', async () => {
     const remote = deferred<Post[]>()
     const storage = memoryStorageAdapter<Post>([{ id: 'cached', title: 'stale' }])

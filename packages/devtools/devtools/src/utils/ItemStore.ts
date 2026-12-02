@@ -77,11 +77,7 @@ export default class ItemStore<T extends Record<string, any>> {
 
   emitChange(id?: string) {
     queueMicrotask(() => {
-      if (id) {
-        this.eventTarget.dispatchEvent(new CustomEvent(`change-${id}`, { detail: id }))
-      } else {
-        this.eventTarget.dispatchEvent(new Event('change'))
-      }
+      this.eventTarget.dispatchEvent(id ? new CustomEvent(`change-${id}`, { detail: id }) : new Event('change'))
     })
   }
 

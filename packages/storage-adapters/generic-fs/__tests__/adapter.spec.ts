@@ -94,9 +94,8 @@ class MemDriver<T extends { id: I }, I> {
   }
 }
 
-type Item = { id: string, status?: string, category?: string, nested?: { flag?: boolean } }
-
 describe('createGenericFSAdapter (generic-fs)', () => {
+  type Item = { id: string, status?: string, category?: string, nested?: { flag?: boolean } }
   const folder = '/root/collection'
   let driver: MemDriver<Item, string>
   let adapter: ReturnType<typeof createGenericFSAdapter>
@@ -162,14 +161,14 @@ describe('createGenericFSAdapter (generic-fs)', () => {
     // After creating the index, it should exist and be readable
     const index = await adapter.readIndex('status')
     expect(index instanceof Map).toBe(true)
-    expect([...index.get('new') ?? []]).toEqual(['aa1', 'bb2'])
+    expect([...(index.get('new') ?? [])]).toEqual(['aa1', 'bb2'])
 
     // readIndex ignores non-array index files
     const indexRoot = await driver.joinPath(folder, 'index')
     const indexPath = await driver.joinPath(indexRoot, await driver.fileNameForIndexKey('status'))
     driver.files.set(await driver.joinPath(indexPath, 'junk'), 456) // non-array -> skipped
     const index2 = await adapter.readIndex('status')
-    expect([...index2.get('new') ?? []].toSorted((x, y) => String(x).localeCompare(String(y))))
+    expect([...(index2.get('new') ?? [])].toSorted((x, y) => String(x).localeCompare(String(y))))
       .toEqual(['aa1', 'bb2'])
 
     // Drop missing index -> error
