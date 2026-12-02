@@ -146,4 +146,38 @@ describe('AutoFetchDataAdapter answers a query from the remote source', () => {
     expect(onError.mock.calls[0][0].message)
       .toBe('AutoFetchDataAdapter: fetchQueryItems must resolve to an array of items')
   })
+
+  // The re-fetch drives the settled query back through `'active'`. Whether it still counts as
+  // settled must not depend on someone having watched `isLoading()` while it settled; here every
+  // read of it happens in a short-lived scope after the fact.
+  it('keeps a settled query settled while a remote change re-fetches it', async () => {
+    const fetches: { promise: Promise<Post[]>, resolve: (items: Post[]) => void }[] = []
+    let remoteChange: (() => Promise<void>) | undefined
+    const adapter = new AutoFetchDataAdapter({
+      storage: () => memoryStorageAdapter<Post>([]),
+      fetchQueryItems: () => {
+        const fetch = deferred<Post[]>()
+        fetches.push(fetch)
+        return fetch.promise
+      },
+      registerRemoteChange: async (onChange) => {
+        remoteChange = onChange
+      },
+    })
+    const posts = new Collection<Post>('posts', adapter, { reactivity: scope.reactivity })
+    await posts.ready()
+
+    const stop = posts.find({}).observeChanges({}, true)
+    await vi.waitFor(() => expect(fetches).toHaveLength(1))
+    fetches[0].resolve([{ id: 'remote' }])
+    await vi.waitFor(() => expect(scope.read(() => posts.find({}).isLoading())).toBe(false))
+
+    void remoteChange?.()
+    // The second fetch is still pending, so the re-fetch window is open at this point.
+    await vi.waitFor(() => expect(fetches).toHaveLength(2))
+    expect(scope.read(() => posts.find({}).isLoading())).toBe(false)
+
+    fetches[1].resolve([{ id: 'remote' }])
+    stop()
+  })
 })
