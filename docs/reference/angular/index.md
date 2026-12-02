@@ -46,8 +46,10 @@ effect((onCleanup) => {
 
 Reactivity adapter for usage with [Angular](https://angular.dev/).
 
-The API of Angular doesn't allow [automatic cleanup](/reference/core/createreactivityadapter/#ondispose-callback-void-dependency-dependency-optional) nor [reactive scope checking](/reference/core/createreactivityadapter/#isinscope-boolean-optional).
-In Angular, the function passed to the `effect()` function gets a `onCleanup` callback that can be used to cleanup the effect. You can use this to cleanup the cursor (see an example below).
-You also must manually disable reactivity when making calls outside a reactive scope to avoid memory leaks. You can do this by passing `{ reactive: false }` to your options (e.g. `<collection>.find({ ... }, { reactive: false })`).
+The adapter requires Angular 17 or newer.
+
+The adapter implements [reactive scope checking](/reference/core/createreactivityadapter/#isinscope-boolean-optional). A query is only reactive when it runs inside an Angular reactive context, such as an `effect()`, a `computed()` or a template. Outside of one, reactivity is turned off automatically, so you don't have to pass `{ reactive: false }` there. Read such a query with `{ async: true }` (e.g. `await <collection>.find({ ... }, { async: true }).fetch()`).
+
+The API of Angular doesn't allow [automatic cleanup](/reference/core/createreactivityadapter/#ondispose-callback-void-dependency-dependency-optional). The function passed to `effect()` gets an `onCleanup` callback, which you can use to clean up the cursor (see the example above).
 
 In Angular, the introduction of signals has revolutionized the way data changes are communicated within templates and other code components. Signals, in conjunction with SignalDB offer a seamless integration that enhances the reactivity and performance of Angular applications. SignalDB complements Angular's signal mechanism by providing a robust database solution that responds in real-time to data changes. When data in SignalDB changes, it can emit signals that Angular components can listen to, ensuring that the UI is always in sync with the underlying data. This integration not only simplifies state management but also optimizes performance by reducing unnecessary change detection cycles. Developers can leverage this synergy between Angular's signals and SignalDB to build more efficient, reactive, and user-friendly web applications.
