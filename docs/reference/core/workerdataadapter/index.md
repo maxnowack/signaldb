@@ -36,6 +36,13 @@ Runs the data layer in a web worker. The two halves are a pair:
 Use it when queries or writes are large enough that doing them on the main
 thread costs you frames.
 
+## Readiness
+
+`await collection.ready()` waits until the host has registered the collection,
+including its storage setup and declared indices. Initialization failures reject
+that promise. Repeated calls reuse the registration acknowledgment. A collection
+whose initialization failed can still be disposed to release its host resources.
+
 ## Usage
 
 Inside the worker:

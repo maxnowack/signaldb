@@ -176,7 +176,7 @@ describe('WorkerDataAdapter', () => {
       await vi.waitFor(() => mockWorker.sentMessages.some(message => message.method === 'registerCollection'))
       await backend.isReady()
       expect(mockWorker.sentMessages.some(message => message.method === 'registerCollection')).toBe(true)
-      expect(mockWorker.sentMessages.some(message => message.method === 'isReady')).toBe(true)
+      expect(mockWorker.sentMessages.some(message => message.method === 'isReady')).toBe(false)
     })
 
     it('timeouts if worker does not send ready message within 5 seconds', async () => {
@@ -1463,13 +1463,8 @@ describe('WorkerDataAdapter readiness', () => {
     mockWorker.emitReady('test-adapter')
   })
 
-  // Readiness happens once and never goes back, so asking twice can only get
-  // the same answer — but every question used to cost a worker round trip.
-  // Callers ask a lot: a repository helper awaiting `ready()` before touching
-  // each record turns a thousand-record sync into a thousand extra messages.
-  // One app measured 2,273 `isReady` messages in a single session, more than
-  // any other message type it produced.
-  it('asks the worker whether a collection is ready exactly once', async () => {
+  // Repeated readiness checks share the registration acknowledgment.
+  it('reuses the registration acknowledgment for every readiness check', async () => {
     const backend = adapter.createCollectionBackend(collection, [])
 
     await backend.isReady()
@@ -1477,14 +1472,15 @@ describe('WorkerDataAdapter readiness', () => {
     await backend.isReady()
     await waitForBatchedMessage()
 
-    // The one that registration itself started, and no more — the count must
-    // not grow with how often callers ask.
-    expect(mockWorker.sentMessages.filter(message => message.method === 'isReady')).toHaveLength(1)
+    // Registration supplies readiness without extra round trips.
+    expect(mockWorker.sentMessages.filter(message => message.method === 'isReady')).toHaveLength(0)
+    expect(mockWorker.sentMessages.filter(message => message.method === 'registerCollection'))
+      .toHaveLength(1)
   })
 
   it('still waits for the worker before reporting a collection ready', async () => {
     const worker = new MockWorker()
-    worker.autoRespondTo = ['registerCollection']
+    worker.autoRespondTo = []
     const pendingAdapter = new WorkerDataAdapter(worker, { id: 'pending-adapter' })
     worker.emitReady('pending-adapter')
     const backend = pendingAdapter.createCollectionBackend(collection, [])
@@ -1496,7 +1492,7 @@ describe('WorkerDataAdapter readiness', () => {
     await waitForBatchedMessage()
     expect(isReady).toBe(false)
 
-    worker.respondTo('isReady', undefined)
+    worker.respondTo('registerCollection', undefined)
     await waitForBatchedMessage()
     expect(isReady).toBe(true)
   })
