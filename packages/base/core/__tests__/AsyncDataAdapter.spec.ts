@@ -687,10 +687,8 @@ describe('AsyncDataAdapter', () => {
 
   it('should handle operations with missing storage adapter', async () => {
     const missingAdapter = new AsyncDataAdapter({
-      storage: (name) => {
-        if (name === 'missing-storage') return null as any
-        return mockStorageFactory(name) // Return valid storage for other collections
-      },
+      // Return valid storage for other collections
+      storage: name => (name === 'missing-storage' ? null as any : mockStorageFactory(name)),
       // suppress default console.error to avoid noisy stderr during this test
       onError: () => {},
     })

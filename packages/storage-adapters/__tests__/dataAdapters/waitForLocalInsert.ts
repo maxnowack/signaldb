@@ -3,13 +3,6 @@ import type { SyncManager } from '@signaldb/sync'
 
 const DEFAULT_TIMEOUT_MS = 2000
 
-type ChangeItem = {
-  id: string,
-  collectionName: string,
-  type: string,
-  data?: { id?: string },
-}
-
 /**
  *
  * @param syncManager
@@ -28,6 +21,13 @@ export async function waitForLocalInsert(
   collectionName: string,
   id?: string,
 ) {
+  type ChangeItem = {
+    id: string,
+    collectionName: string,
+    type: string,
+    data?: { id?: string },
+  }
+
   const changes = (syncManager as unknown as {
     changes: Collection<ChangeItem, string, any>,
   }).changes

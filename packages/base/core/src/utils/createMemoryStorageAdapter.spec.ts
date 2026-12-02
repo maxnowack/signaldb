@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import createMemoryStorageAdapter from './createMemoryStorageAdapter'
 
-type Item = { id: string, author?: { name: string } }
-
 describe('createMemoryStorageAdapter', () => {
+  type Item = { id: string, author?: { name: string } }
   it('stores, replaces and removes items', async () => {
     const storage = createMemoryStorageAdapter<Item, string>()
     await storage.setup()

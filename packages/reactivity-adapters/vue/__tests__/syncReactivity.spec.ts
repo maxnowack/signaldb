@@ -10,10 +10,6 @@ import vueReactivityAdapter from '../src'
 
 interface Item { id: string, name: string }
 
-type RemoteData = { items: Item[] }
-
-type RemoteChangeCallback = (data?: RemoteData) => Promise<void>
-
 /**
  * Gives the sync manager the turns it needs to write the pulled data into the collection.
  * @returns A promise that resolves once the sync has settled.
@@ -30,6 +26,9 @@ function settle() {
  * @returns The collection, the sync manager, the remote items to serve and the change trigger.
  */
 function setupSyncedCollection() {
+  type RemoteData = { items: Item[] }
+  type RemoteChangeCallback = (data?: RemoteData) => Promise<void>
+
   const remote: RemoteData = { items: [] }
   let triggerRemoteChange: RemoteChangeCallback | undefined
 

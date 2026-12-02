@@ -53,9 +53,9 @@ export default function incrementalQueryUpdate<T extends BaseItem>(
   const { sort, skip, limit, fields } = options || {}
   if (skip != null) return null
   if (fields != null && sort != null && !canSortAfterProjection(sort, fields)) return null
-  return limit != null && !willWindowStayClosed(previous, selector, options, changes)
-    ? null
-    : mergeChangesetIntoResult(previous, selector, options, changes)
+  return limit == null || willWindowStayClosed(previous, selector, options, changes)
+    ? mergeChangesetIntoResult(previous, selector, options, changes)
+    : null
 }
 
 /**

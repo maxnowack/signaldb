@@ -386,8 +386,7 @@ export default class WorkerDataAdapterHost<
         { limit: 1 },
       // eslint-disable-next-line unicorn/prefer-await -- keeps the microtask interleaving of concurrent writes
       ).then(items => items[0] ?? null)
-      if (item == null) return [] // no item found, nothing to remove
-      return [item]
+      return item == null ? [] : [item] // no item found, nothing to remove
     }))
 
     const items = result.flat()

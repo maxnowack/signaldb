@@ -209,7 +209,7 @@ export default class Cursor<T extends BaseItem, U = T, Async extends boolean = f
         if (typeof eventHandler !== 'function') return
 
         // if the event is a function, we call it with the notify function
-        eventHandler(notify)(...args as [T, T & keyof T, T[keyof T], T[keyof T]])
+        eventHandler(notify)(...(args as [T, T & keyof T, T[keyof T], T[keyof T]]))
       }
     }
 
@@ -315,7 +315,7 @@ export default class Cursor<T extends BaseItem, U = T, Async extends boolean = f
       addedBefore: true,
       removed: true,
       movedBefore: true,
-      ...!this.options.fieldTracking && { changed: true },
+      ...(!this.options.fieldTracking && { changed: true }),
     })
 
     const executeForEach = (items: T[]) => {
@@ -461,7 +461,7 @@ export default class Cursor<T extends BaseItem, U = T, Async extends boolean = f
               : null
             return callback(
               transformedValue,
-              ...hasBeforeParameter ? [transformedBeforeValue] : [],
+              ...(hasBeforeParameter ? [transformedBeforeValue] : []),
             )
           },
         }

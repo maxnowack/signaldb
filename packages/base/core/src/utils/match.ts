@@ -49,6 +49,7 @@ export function createMatcher<T extends BaseItem = BaseItem>(
  * @param selector - The query selector used to match the item.
  * @returns A boolean indicating whether the item matches the selector.
  */
+// eslint-disable-next-line unicorn/consistent-boolean-name -- the file name follows the default export
 export default function match<T extends BaseItem = BaseItem>(
   item: T,
   selector: Selector<T>,

@@ -87,7 +87,7 @@ export default class Observer<T extends { id: any }> {
     for (const { callback, options } of callbacks) {
       // execute only if it's not initial call or if initial call should not be skipped
       if (!options.skipInitial || !options.isInitial) {
-        callback(...args as [T, T & keyof T, T[keyof T], T[keyof T]])
+        callback(...(args as [T, T & keyof T, T[keyof T], T[keyof T]]))
       }
     }
   }
@@ -127,8 +127,8 @@ export default class Observer<T extends { id: any }> {
         this.call('changed', item, oldItem)
         if (!this.hasCallbacks(['changedField'])) continue
         const keys = uniqueBy([
-          ...Object.keys(item) as (keyof T)[],
-          ...Object.keys(oldItem) as (keyof T)[],
+          ...(Object.keys(item) as (keyof T)[]),
+          ...(Object.keys(oldItem) as (keyof T)[]),
         ], value => value)
         for (const key of keys) {
           if (isEqual(item[key], oldItem[key])) continue

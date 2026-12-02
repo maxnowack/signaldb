@@ -84,15 +84,6 @@ type RawChange =
   | { time: number, type: 'update', data: UpdateData }
   | { time: number, type: 'remove', data: string }
 
-type ChangeItem = BaseItem<string> & {
-  id: string,
-  collectionName: string,
-}
-
-type SyncManagerWithChanges = {
-  changes?: Collection<ChangeItem, string>,
-}
-
 /**
  * Build a collection name per client.
  * @param clientId Client identifier.
@@ -266,6 +257,14 @@ function startClient(client: ClientRuntime, server: ServerRuntime) {
   })
 
   watchEffect((onCleanup) => {
+    type ChangeItem = BaseItem<string> & {
+      id: string,
+      collectionName: string,
+    }
+    type SyncManagerWithChanges = {
+      changes?: Collection<ChangeItem, string>,
+    }
+
     const syncManagerWithChanges = syncManager as unknown as SyncManagerWithChanges
     const changesCollection = syncManagerWithChanges.changes
     if (!changesCollection) return

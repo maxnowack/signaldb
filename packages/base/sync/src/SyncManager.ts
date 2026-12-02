@@ -264,6 +264,7 @@ export default class SyncManager<
     // otherwise every re-registration would add another set of listeners
     this.detachSyncListeners(options.name)
 
+    // eslint-disable-next-line unicorn/consistent-boolean-name -- removes the change, not a pure check
     const consumeRemoteChange = (type: Change['type'], id: IdType) => {
       const collectionChanges = this.remoteChanges.get(options.name)
       if (!collectionChanges?.get(id)?.has(type)) return false
@@ -288,11 +289,8 @@ export default class SyncManager<
     }
 
     const onAdded: SyncListeners<CollectionItem, IdType>['added'] = (item) => {
-      if (this.isDisposed) return
       // skip the change if it was a remote change
-      if (consumeRemoteChange('insert', item.id)) {
-        return
-      }
+      if (this.isDisposed || consumeRemoteChange('insert', item.id)) return
       void persistChange({
         collectionName: options.name,
         time: Date.now(),
@@ -315,11 +313,8 @@ export default class SyncManager<
       })
     }
     const onRemoved: SyncListeners<CollectionItem, IdType>['removed'] = ({ id }) => {
-      if (this.isDisposed) return
       // skip the change if it was a remote change
-      if (consumeRemoteChange('remove', id)) {
-        return
-      }
+      if (this.isDisposed || consumeRemoteChange('remove', id)) return
       void persistChange({
         collectionName: options.name,
         time: Date.now(),
@@ -540,7 +535,7 @@ export default class SyncManager<
     async?: Async,
   ): Promise<boolean> | boolean {
     const itemOrPromise = this.syncOperations.findOne({
-      ...name && { collectionName: name },
+      ...(name && { collectionName: name }),
       status: 'active',
     }, { fields: { status: 1 }, async })
     return itemOrPromise instanceof Promise

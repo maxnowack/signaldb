@@ -89,6 +89,7 @@ export function canApplyQueryDelta<T extends BaseItem>(
 ): boolean {
   const present = new Set(previous.map(item => item.id))
   const seen = new Set<any>()
+  // eslint-disable-next-line unicorn/consistent-boolean-name -- records the id as seen, not a pure check
   const claim = (id: any, shouldExist: boolean) => {
     if (seen.has(id)) return false
     seen.add(id)

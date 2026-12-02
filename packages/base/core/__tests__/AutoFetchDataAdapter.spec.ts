@@ -4,9 +4,8 @@ import queryId from '../src/utils/queryId'
 import memoryStorageAdapter from './helpers/memoryStorageAdapter'
 import compareCodeUnits from './helpers/compareCodeUnits'
 
-type Post = { id: string, title?: string, type?: string }
-
 describe('AutoFetchDataAdapter', () => {
+  type Post = { id: string, title?: string, type?: string }
   it('sets up storage and indices on ready', async () => {
     const storage = memoryStorageAdapter<Post>([])
     const adapter = new AutoFetchDataAdapter({
