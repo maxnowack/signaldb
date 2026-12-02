@@ -173,6 +173,64 @@ describe('AutoFetchDataAdapter', () => {
     expect(await storage.readAll()).toEqual([])
   })
 
+  it('purges a selector that was observed again within purgeDelay once it is released', async () => {
+    const storage = memoryStorageAdapter<Post>([])
+    let remoteChange: (() => Promise<void>) | undefined
+    const fetchQueryItems = vi.fn(async () => [{ id: '1' }])
+    const adapter = new AutoFetchDataAdapter({
+      storage: () => storage,
+      fetchQueryItems,
+      registerRemoteChange: async (onChange) => {
+        remoteChange = onChange
+      },
+      purgeDelay: 50,
+    })
+    const col = new Collection<Post>('posts', adapter)
+    await col.ready()
+
+    const first = col.find({}).observeChanges({}, true)
+    await vi.waitFor(async () => expect(await storage.readAll()).toEqual([{ id: '1' }]))
+    first()
+
+    await new Promise(r => setTimeout(r, 10))
+    const second = col.find({}).observeChanges({}, true)
+    await new Promise(r => setTimeout(r, 10))
+    expect(fetchQueryItems).toHaveBeenCalledTimes(1)
+    second()
+
+    await new Promise(r => setTimeout(r, 200))
+    expect(await storage.readAll()).toEqual([])
+
+    await remoteChange?.()
+    expect(fetchQueryItems).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not re-fetch a released selector on a remote change while its purge is pending', async () => {
+    const storage = memoryStorageAdapter<Post>([])
+    let remoteChange: (() => Promise<void>) | undefined
+    const fetchQueryItems = vi.fn(async () => [{ id: '1' }])
+    const adapter = new AutoFetchDataAdapter({
+      storage: () => storage,
+      fetchQueryItems,
+      registerRemoteChange: async (onChange) => {
+        remoteChange = onChange
+      },
+      purgeDelay: 50,
+    })
+    const col = new Collection<Post>('posts', adapter)
+    await col.ready()
+
+    const stop = col.find({}).observeChanges({}, true)
+    await vi.waitFor(async () => expect(await storage.readAll()).toEqual([{ id: '1' }]))
+    stop()
+    await new Promise(r => setTimeout(r, 0))
+
+    await remoteChange?.()
+    expect(fetchQueryItems).toHaveBeenCalledTimes(1)
+    await new Promise(r => setTimeout(r, 100))
+    expect(await storage.readAll()).toEqual([])
+  })
+
   it('uses custom mergeItems during upsert', async () => {
     const storage = memoryStorageAdapter<Post>([])
     const adapter = new AutoFetchDataAdapter({

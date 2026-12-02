@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+* `AutoFetchDataAdapter` now purges the items of a query that was observed again within `purgeDelay` once that query is released. Before this fix, such a query counted as observed forever, so its items were never purged and every `registerRemoteChange` notification fetched it again. A remote change also no longer re-fetches a query that is no longer observed and only waits for its purge.
 * `WorkerDataAdapter` reuses each active query’s compiled selector across optimistic writes and their acknowledgments, instead of recompiling it for every item. A synthetic 4,000-record batch improved from 105 ms to 48 ms with one observed projection and from 984 ms to 231 ms with ten observed projections (five samples each); pending-write and query notification semantics are unchanged.
 
 ## [2.0.4] - 2026-12-02
