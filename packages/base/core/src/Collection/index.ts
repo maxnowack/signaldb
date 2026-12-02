@@ -849,6 +849,13 @@ export default class Collection<
             selector,
             options || {},
             (state, delta) => {
+              // Latched here, where every observer of a registered query listens, and not only
+              // in `onSettled`, which exists only while someone depends on `isLoading()`. A query
+              // that settled unwatched would otherwise read as loading the next time a re-run sends
+              // it through `'active'`.
+              if (state === 'complete' || state === 'error') {
+                this.settledQueriesSet.add(queryId(selector, options))
+              }
               // A failed query never reaches `'complete'`, so the cursor keeps
               // serving its neutral empty value — indistinguishable from "no
               // data" for anyone reading it. Surfacing the failure as an event

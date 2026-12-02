@@ -172,6 +172,32 @@ describe('Cursor#isLoading', () => {
     expect(seen.slice(1).every(value => !value)).toBe(true)
   })
 
+  // The same, for a query that settled while nobody was asking it whether it had: the first read of
+  // `isLoading()` only comes once the write has already sent the query back through `'active'`.
+  // Removing the item that fills a limited window cannot be answered from the previous result, so
+  // the adapter really re-executes; the stale result read alongside pins that the window is open.
+  it('stays settled while a write re-runs a query nobody watched settle', async () => {
+    const storage = memoryStorageAdapter<TestItem, string>([
+      { id: 'a', name: 'first' },
+      { id: 'b', name: 'second' },
+    ], 20)
+    const collection = createCollection(storage)
+    const options = { sort: { id: 1 as const }, limit: 1 }
+
+    const stop = collection.find({}, options).observeChanges({ addedBefore: vi.fn() }, true)
+    await tick()
+
+    void collection.removeOne({ id: 'a' })
+    await tick(5)
+
+    expect(readOnce(() => collection.find({}, options).fetch().map(item => item.id))).toEqual(['a'])
+    expect(readOnce(() => collection.find({}, options).isLoading())).toBe(false)
+
+    await tick()
+    expect(readOnce(() => collection.find({}, options).fetch().map(item => item.id))).toEqual(['b'])
+    stop()
+  })
+
   it('is false once a permanently failing query has given up', async () => {
     const failing: StorageAdapter<TestItem, string> = {
       setup: () => Promise.resolve(),

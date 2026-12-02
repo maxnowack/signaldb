@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 * `WorkerDataAdapter` reuses each active query’s compiled selector across optimistic writes and their acknowledgments, instead of recompiling it for every item. A synthetic 4,000-record batch improved from 105 ms to 48 ms with one observed projection and from 984 ms to 231 ms with ten observed projections (five samples each); pending-write and query notification semantics are unchanged.
+* `Cursor#isLoading()` no longer returns `true` again for a live query that has already delivered a result. Previously a query that settled while nothing was reading its `isLoading()` (for instance because another component observed it first) counted as loading again whenever a write or an `AutoFetchDataAdapter` re-fetch re-ran it, so a spinner flashed on every refresh. A settled query now stays settled for as long as it stays registered, whoever first asks.
 
 ## [2.0.4] - 2026-12-02
 
