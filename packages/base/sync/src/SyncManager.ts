@@ -843,6 +843,7 @@ export default class SyncManager<
 
       // remove all items that are not in the snapshot
       await Promise.all(nonExistingItemIds.map(async (id) => {
+        this.addRemoteChanges(name, id, 'remove')
         await collection.removeOne({ id } as Selector<any>)
       }))
     })
