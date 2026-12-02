@@ -118,6 +118,8 @@ For a detailed one-to-one comparison with code examples, see [SignalDB vs RxDB](
 **How SignalDB differs:**
 - **Persistence and offline**: SignalDB persists every collection locally (IndexedDB, OPFS, localStorage) and queues changes for sync, so the app works offline. TanStack DB focuses on the in-memory client store; data is loaded through collection types such as TanStack Query, ElectricSQL, PowerSync or RxDB, which are also responsible for persistence.
 - **Ecosystem**: TanStack DB integrates tightly with TanStack Query. SignalDB is independent of your data-fetching library.
+- **Relationships**: TanStack DB expresses joins inside its query builder. SignalDB keeps each query on one collection and composes related queries in your code, with `transformAll` to load related items in bulk (see [Relationships](/relationships/)). Both can express the same relationships; filtering by a related field takes an extra query in SignalDB.
+- **Incremental updates**: TanStack DB evaluates live queries, including joins, with a differential dataflow engine. SignalDB updates a live query from a description of each write, so a write costs the size of the change rather than the size of the data; `transformAll` reruns over the query's result when its related data changes.
 
 **Choose TanStack DB if** your app already uses TanStack Query and you want live queries with joins on top of it. **Choose SignalDB if** you need local persistence and offline support with your own backend.
 

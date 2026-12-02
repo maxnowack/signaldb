@@ -86,6 +86,10 @@ In the example above, we create a new class `Post` that adds a new instance meth
 
 ## Resolving Relationships
 
+::: tip
+For an overview of modeling relationships, filtering by related data and how this compares to joins, see [Relationships](/relationships/).
+:::
+
 With the ORM functionality, you can also resolve relationships between items in different collections. You can even chain them together later on in your code to build complex queries that span multiple collections and also reactively rerun on changes.
 
 ```js
