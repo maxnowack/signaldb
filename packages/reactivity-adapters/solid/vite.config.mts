@@ -24,7 +24,6 @@ export default defineConfig({
       external: [
         '@signaldb/core',
         'solid-js',
-        'solid-js/dist/solid',
       ],
       plugins: [
         typescriptPaths({
