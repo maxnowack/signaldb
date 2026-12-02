@@ -8,6 +8,10 @@ import type StorageAdapter from './types/StorageAdapter'
 import createSignal from './utils/createSignal'
 import queryId from './utils/queryId'
 
+// Read by `@signaldb/sync` through the same `Symbol.for` key, so that it needs no import of a
+// specific core version to recognize such a collection.
+const adapterOwnedDataMark = Symbol.for('signaldb.adapterOwnedData')
+
 /**
  * Options of an `AutoFetchCollection` that uses an `AutoFetchDataAdapter` shared with other
  * collections: the options of a `Collection`, without the legacy `name` and `persistence`.
@@ -160,6 +164,10 @@ export default class AutoFetchCollection<
     const { dataAdapter, options } = resolveArguments(name, adapterOrOptions, sharedOptions)
     super(name, dataAdapter, options)
     this.dataAdapter = dataAdapter
+    // Which items exist is decided by the adapter, not by the collection's writes. Fetched items
+    // appear and are purged without any write on the collection. A sync engine that assumes it
+    // owns the collection's items cannot work on top of that, and checks for this mark to say so.
+    Object.defineProperty(this, adapterOwnedDataMark, { value: true, configurable: true })
     // One signal for every fetch of the collection rather than one per selector: fetches are rare
     // compared to reads, and a signal per selector would have to be released again by someone.
     this.fetchStateSignal = createSignal(options?.reactivity, 0)

@@ -274,6 +274,13 @@ export default class SyncManager<
   ) {
     if (this.isDisposed) throw new Error('SyncManager is disposed')
 
+    // Set by a data adapter that decides itself which items exist, such as the
+    // AutoFetchDataAdapter, which stores fetched items and purges them without writes on the
+    // collection. Read through `Symbol.for` so that no specific core version has to be imported.
+    if (Object.getOwnPropertyDescriptor(collection, Symbol.for('signaldb.adapterOwnedData'))?.value === true) {
+      throw new Error(`The collection '${options.name}' cannot be synced. Its data adapter fetches and purges items on its own, which conflicts with the SyncManager owning the collection's data. Use a collection backed by a DefaultDataAdapter or an AsyncDataAdapter for synced data.`)
+    }
+
     // A second active registration would treat the other one's pulled data as local changes
     // and push and pull it back and forth forever.
     const registration = registrations.get(collection)

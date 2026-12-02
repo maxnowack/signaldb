@@ -190,6 +190,13 @@ never sent to the remote source. An item that a fetch delivered is purged
 together with its selector even if you have written to it since; an item that
 only ever came from your own writes stays.
 
+## Not for synced collections
+
+An `AutoFetchCollection` cannot be added to a [`SyncManager`](/reference/sync/).
+Its adapter decides which items exist — it writes what it fetched and purges it
+again — while the sync engine assumes it owns the collection's data.
+`SyncManager#addCollection` rejects such a collection with an error.
+
 ## Migrating from v1
 
 | v1 | v2 |

@@ -1,6 +1,8 @@
 /* @vitest-environment happy-dom */
 import { it, expect, vi, onTestFinished } from 'vitest'
 import {
+  AutoFetchCollection,
+  AutoFetchDataAdapter,
   Collection,
   createReactivityAdapter,
   createStorageAdapter,
@@ -2427,4 +2429,25 @@ it('should keep local changes made while the pull after a push is running', asyn
 
   expect(names).not.toContain('two')
   await expect(mockCollection.findOne({ id: '2' }, { async: true })).resolves.toMatchObject({ name: 'two changed' })
+})
+
+it('should reject an AutoFetchCollection, but keep syncing a plain collection on its adapter', async () => {
+  const syncManager = new SyncManager<any, any>({
+    pull: vi.fn(() => Promise.resolve({ items: [] })),
+    push: vi.fn(),
+  })
+  await syncManager.isReady()
+  const adapter = new AutoFetchDataAdapter({ fetchQueryItems: async () => [] })
+  const plain = new Collection<TestItem, string, any>('plain', adapter)
+  const autoFetch = new AutoFetchCollection<TestItem, string, any>('auto', adapter)
+  const regular = new Collection<TestItem, string, any>('regular', new DefaultDataAdapter())
+
+  expect(() => syncManager.addCollection(autoFetch, { name: 'auto' })).toThrow(
+    "The collection 'auto' cannot be synced. Its data adapter fetches and purges items on its own, which conflicts with the SyncManager owning the collection's data. Use a collection backed by a DefaultDataAdapter or an AsyncDataAdapter for synced data.",
+  )
+  expect(autoFetch.listenerCount('added')).toBe(0)
+  expect(() => syncManager.addCollection(plain, { name: 'plain' })).not.toThrow()
+  expect(() => syncManager.addCollection(regular, { name: 'regular' })).not.toThrow()
+
+  await syncManager.dispose()
 })

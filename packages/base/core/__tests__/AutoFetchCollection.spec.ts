@@ -111,6 +111,16 @@ describe('AutoFetchCollection', () => {
     await expect(authors.find({}, { async: true }).fetch()).resolves.toEqual([{ id: 'authors' }])
   })
 
+  it('marks itself as owning its items, unlike a plain collection on the same adapter', () => {
+    const adapter = new AutoFetchDataAdapter({ fetchQueryItems: async () => [] })
+    const posts = new AutoFetchCollection<Post>('posts', adapter)
+    const plain = new Collection<Post>('plain', adapter)
+
+    const mark = Symbol.for('signaldb.adapterOwnedData')
+    expect(Object.getOwnPropertyDescriptor(posts, mark)?.value).toBe(true)
+    expect(Object.getOwnPropertyDescriptor(plain, mark)).toBeUndefined()
+  })
+
   it('rejects an adapter that is not an AutoFetchDataAdapter', () => {
     expect(() => new AutoFetchCollection<Post>(
       'posts',
