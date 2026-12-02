@@ -318,7 +318,9 @@ export default class DefaultDataAdapter implements DataAdapter {
     this.queuedQueryUpdates.set(collection.name, { added: [], modified: [], removed: [] })
 
     const changedIds = new Set<I>([
-      ...changes.added, ...changes.modified, ...changes.removed,
+      ...changes.added,
+      ...changes.modified,
+      ...changes.removed,
     ].map(item => item.id))
     const memory = this.items.get(collection.name)
     const changeset: QueryChangeset<T> = { upserts: [], deletes: [] }

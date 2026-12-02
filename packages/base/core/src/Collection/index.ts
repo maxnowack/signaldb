@@ -900,7 +900,8 @@ export default class Collection<
             })
           }
         },
-      })
+      },
+    )
     this.emit('find', selector, options, cursor)
     this.executeInDebugMode(callstack => this.emit('_debug.find', callstack, selector, options, cursor))
     return cursor

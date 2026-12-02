@@ -23,8 +23,8 @@ type ArraysOrEach<T> = {
 }
 type CurrentDateModifier = true | { $type: 'timestamp' | 'date' }
 
-type Modifier<T extends Dictionary<any> = Dictionary<any>>
-  = | {
+type Modifier<T extends Dictionary<any> = Dictionary<any>> =
+  | {
     $currentDate?:
     | (Partial<Record<DotNotation<T>, CurrentDateModifier>> & Dictionary<CurrentDateModifier>)
     | undefined,

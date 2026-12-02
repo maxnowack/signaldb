@@ -20,7 +20,8 @@ type KeyResult = {
  *   or `null` if the field cannot be optimized.
  */
 export default function getMatchingKeys<
-  T extends BaseItem<I> = BaseItem, I = any,
+  T extends BaseItem<I> = BaseItem,
+  I = any,
 >(field: string, selector: FlatSelector<T>): KeyResult {
   const result: KeyResult = { include: null, exclude: null }
   const fieldSelector = (selector as Record<string, any>)[field]

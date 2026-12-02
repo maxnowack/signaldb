@@ -22,7 +22,11 @@ class MockWorker implements WorkerDataAdapterEndpoint {
     if (['registerCollection', 'isReady', 'registerQuery', 'unregisterQuery'].includes(payload.method)) {
       queueMicrotask(() => {
         this.emit({
-          type: 'response', workerId: payload.workerId, id: payload.id, data: undefined, error: null,
+          type: 'response',
+          workerId: payload.workerId,
+          id: payload.id,
+          data: undefined,
+          error: null,
         })
       })
     }
@@ -50,7 +54,11 @@ class MockWorker implements WorkerDataAdapterEndpoint {
     const message = this.messages.filter(entry => entry.method === method)[occurrence]
     if (!message) throw new Error(`no ${method} #${occurrence} recorded`)
     this.emit({
-      type: 'response', workerId: message.workerId, id: message.id, data: results, error: null,
+      type: 'response',
+      workerId: message.workerId,
+      id: message.id,
+      data: results,
+      error: null,
     })
   }
 }
@@ -81,7 +89,11 @@ describe('a burst of writes that have not settled yet', () => {
       type: 'queryUpdate',
       workerId: 'test',
       data: {
-        collectionName: 'test', selector, options: {}, state: 'complete', items: [],
+        collectionName: 'test',
+        selector,
+        options: {},
+        state: 'complete',
+        items: [],
       },
       error: null,
     })
@@ -159,7 +171,11 @@ describe('a burst of writes that have not settled yet', () => {
       type: 'queryUpdate',
       workerId: 'test',
       data: {
-        collectionName: 'test', selector, options, state: 'complete', items: [],
+        collectionName: 'test',
+        selector,
+        options,
+        state: 'complete',
+        items: [],
       },
       error: null,
     })

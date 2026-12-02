@@ -6,7 +6,9 @@ describe('worker imports with an observed projection', () => {
   for (const [size, queryCount] of [[1000, 1], [4000, 1], [4000, 10]]) {
     test(`${size} records, ${queryCount} observed queries`, async ({ bench }) => {
       const items = Array.from({ length: size }, (_, index) => ({
-        id: String(index), status: 'open', rank: index,
+        id: String(index),
+        status: 'open',
+        rank: index,
       }))
       const result = await bench('import projected records in a collection batch', async () => {
         const { port1, port2 } = new MessageChannel()
@@ -24,7 +26,8 @@ describe('worker imports with an observed projection', () => {
           })
           try {
             await collection.find({ status: 'open' }, {
-              async: true, fields: { rank: 1 },
+              async: true,
+              fields: { rank: 1 },
             }).fetch()
             await collection.batch(async () => {
               await Promise.all(items.map(item => collection.insert(item)))

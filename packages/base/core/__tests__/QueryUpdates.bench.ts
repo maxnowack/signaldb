@@ -155,7 +155,10 @@ describe('a write with 20 live top-10 lists over 5000 items', () => {
     Array.from({ length: QUERY_COUNT }, (_, group) => {
       const cursor = collection.find({ group }, { sort: { rank: 1 }, limit: 10 })
       return cursor.observeChanges({
-        added: () => {}, changed: () => {}, removed: () => {}, movedBefore: () => {},
+        added: () => {},
+        changed: () => {},
+        removed: () => {},
+        movedBefore: () => {},
       })
     })
   }
@@ -212,7 +215,10 @@ describe('a write with one live query holding all 5000 items', () => {
     await Promise.resolve(collection.isReady())
     const cursor = collection.find({}, { sort: { rank: 1 } })
     cursor.observeChanges({
-      added: () => {}, changed: () => {}, removed: () => {}, movedBefore: () => {},
+      added: () => {},
+      changed: () => {},
+      removed: () => {},
+      movedBefore: () => {},
     })
     await settle()
     let counter = 0

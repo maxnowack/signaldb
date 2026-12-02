@@ -152,7 +152,11 @@ describe('queryDelta', () => {
     it('should report no moves when the surviving items kept their order', () => {
       const previous = items('a', 'b', 'c', 'd')
       const delta = diffQueryResults(previous, [
-        { id: 'x' }, previous[0], previous[2], { id: 'y' }, previous[3],
+        { id: 'x' },
+        previous[0],
+        previous[2],
+        { id: 'y' },
+        previous[3],
       ])
       expect(delta.moved).toEqual([])
       expect(delta.removed).toEqual(['b'])
@@ -162,11 +166,17 @@ describe('queryDelta', () => {
     it('should still report moves when the surviving items were reordered', () => {
       const previous = items('a', 'b', 'c', 'd')
       const delta = diffQueryResults(previous, [
-        previous[3], previous[0], previous[1], previous[2],
+        previous[3],
+        previous[0],
+        previous[1],
+        previous[2],
       ])
       expect(delta.moved).toHaveLength(1)
       expect(applyQueryDelta(previous, delta)).toEqual([
-        previous[3], previous[0], previous[1], previous[2],
+        previous[3],
+        previous[0],
+        previous[1],
+        previous[2],
       ])
     })
   })
@@ -233,22 +243,42 @@ describe('queryDelta', () => {
   describe('isEmptyQueryDelta', () => {
     it('should recognize a delta that changes nothing', () => {
       expect(isEmptyQueryDelta({
-        added: [], changed: [], removed: [], moved: [], resultCount: 0,
+        added: [],
+        changed: [],
+        removed: [],
+        moved: [],
+        resultCount: 0,
       })).toBe(true)
     })
 
     it('should recognize a delta that changes something', () => {
       expect(isEmptyQueryDelta({
-        added: [], changed: [{ id: 'a' }], removed: [], moved: [], resultCount: 1,
+        added: [],
+        changed: [{ id: 'a' }],
+        removed: [],
+        moved: [],
+        resultCount: 1,
       })).toBe(false)
       expect(isEmptyQueryDelta({
-        added: [{ index: 0, item: { id: 'a' } }], changed: [], removed: [], moved: [], resultCount: 1,
+        added: [{ index: 0, item: { id: 'a' } }],
+        changed: [],
+        removed: [],
+        moved: [],
+        resultCount: 1,
       })).toBe(false)
       expect(isEmptyQueryDelta({
-        added: [], changed: [], removed: ['a'], moved: [], resultCount: 0,
+        added: [],
+        changed: [],
+        removed: ['a'],
+        moved: [],
+        resultCount: 0,
       })).toBe(false)
       expect(isEmptyQueryDelta({
-        added: [], changed: [], removed: [], moved: [{ index: 0, id: 'a' }], resultCount: 1,
+        added: [],
+        changed: [],
+        removed: [],
+        moved: [{ index: 0, id: 'a' }],
+        resultCount: 1,
       })).toBe(false)
     })
   })

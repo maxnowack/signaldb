@@ -84,7 +84,10 @@ function observeFromVue(collection: Collection<Item, string>) {
 describe('@signaldb/vue with @signaldb/sync', () => {
   it('reruns a watchEffect for every remote change that is pulled', async () => {
     const {
-      collection, remote, syncManager, notifyRemoteChange,
+      collection,
+      remote,
+      syncManager,
+      notifyRemoteChange,
     } = setupSyncedCollection()
     await syncManager.sync('items')
     await settle()

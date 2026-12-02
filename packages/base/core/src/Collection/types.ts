@@ -82,6 +82,6 @@ export type SyncFindOptions<T extends BaseItem>
  * Either `AsyncFindOptions` or `SyncFindOptions`.
  * @template T - The type of the items queried.
  */
-export type AnyFindOptions<T extends BaseItem>
-  = | AsyncFindOptions<T>
-    | SyncFindOptions<T>
+export type AnyFindOptions<T extends BaseItem> =
+  | AsyncFindOptions<T>
+  | SyncFindOptions<T>

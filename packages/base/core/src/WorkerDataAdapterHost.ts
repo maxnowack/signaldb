@@ -636,7 +636,13 @@ export default class WorkerDataAdapterHost<
         if (isEmptyQueryDelta(delta)) return
         this.setQueryItems(query, incremental)
         this.emitQueryUpdate(
-          collectionName, selector, options, 'complete', null, undefined, delta,
+          collectionName,
+          selector,
+          options,
+          'complete',
+          null,
+          undefined,
+          delta,
         )
         return
       }
@@ -665,7 +671,13 @@ export default class WorkerDataAdapterHost<
       const delta = diffQueryResults(previous as T[], queryItems)
       this.setQueryItems(query, queryItems)
       this.emitQueryUpdate(
-        collectionName, selector, options, 'complete', null, undefined, delta,
+        collectionName,
+        selector,
+        options,
+        'complete',
+        null,
+        undefined,
+        delta,
       )
     }))
   }

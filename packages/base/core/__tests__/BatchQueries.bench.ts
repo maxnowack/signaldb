@@ -10,7 +10,9 @@ describe('128 writes with a live sorted query', () => {
       )
       await collection.ready()
       const stop = collection.find({}, { sort: { value: 1 } }).observeChanges({
-        added: () => {}, changed: () => {}, removed: () => {},
+        added: () => {},
+        changed: () => {},
+        removed: () => {},
       })
       const items = Array.from({ length: 128 }, (_, value) => ({ id: `item-${value}`, value }))
       await collection.insertMany(items)

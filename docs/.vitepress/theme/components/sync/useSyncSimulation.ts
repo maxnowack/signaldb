@@ -79,10 +79,10 @@ type UpdateData = {
   modifier: { $set?: Partial<Todo> },
 }
 
-type RawChange
-  = | { time: number, type: 'insert', data: Todo }
-    | { time: number, type: 'update', data: UpdateData }
-    | { time: number, type: 'remove', data: string }
+type RawChange =
+  | { time: number, type: 'insert', data: Todo }
+  | { time: number, type: 'update', data: UpdateData }
+  | { time: number, type: 'remove', data: string }
 
 type ChangeItem = BaseItem<string> & {
   id: string,

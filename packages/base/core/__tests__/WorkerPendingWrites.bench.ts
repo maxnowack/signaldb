@@ -18,7 +18,11 @@ class SilentWorker implements WorkerDataAdapterEndpoint {
     if (['registerCollection', 'isReady', 'registerQuery', 'unregisterQuery'].includes(payload.method)) {
       queueMicrotask(() => {
         this.emit({
-          type: 'response', workerId: payload.workerId, id: payload.id, data: undefined, error: null,
+          type: 'response',
+          workerId: payload.workerId,
+          id: payload.id,
+          data: undefined,
+          error: null,
         })
       })
     }
@@ -58,7 +62,11 @@ async function withMatchingQuery() {
     type: 'queryUpdate',
     workerId: 'bench',
     data: {
-      collectionName: 'bench', selector, options: {}, state: 'complete', items: [],
+      collectionName: 'bench',
+      selector,
+      options: {},
+      state: 'complete',
+      items: [],
     },
     error: null,
   })
@@ -109,7 +117,11 @@ async function withObservedItems(size: number) {
     type: 'queryUpdate',
     workerId: 'bench',
     data: {
-      collectionName: 'bench', selector, options: {}, state: 'complete', items,
+      collectionName: 'bench',
+      selector,
+      options: {},
+      state: 'complete',
+      items,
     },
     error: null,
   })
