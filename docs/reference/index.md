@@ -67,6 +67,9 @@ SignalDB consists of several packages of which each has indiviudal exports.
 ### `@signaldb/opfs`
 * [`createOPFSAdapter`](/reference/opfs/)
 
+### `@signaldb/sqlite`
+* [`createSQLiteAdapter`](/reference/sqlite/)
+
 ## Reactivity Adapters
 
 ### `@signaldb/angular`

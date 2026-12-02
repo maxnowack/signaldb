@@ -39,6 +39,7 @@ The following storage adapters are currently available:
 - [IndexedDB](/reference/indexeddb/)
 - [localStorage](/reference/localstorage/)
 - [OPFS](/reference/opfs/)
+- [SQLite](/reference/sqlite/) — for React Native and Node.js, with any SQLite library
 - [FileSystem](/reference/fs/)
 - [Generic file system](/reference/generic-fs/) — the foundation behind the FileSystem and OPFS adapters, for building your own file-based storage
 
@@ -89,7 +90,8 @@ and answers as much of it as it can, saying what it did and handing back the
 part of the selector it did not apply. SignalDB applies everything the adapter
 declined, so the result is the same with or without `query`; only the cost
 differs. `@signaldb/indexeddb` uses it to turn an equality on the primary key
-or an indexed field into a key-range read instead of reading the whole store.
+or an indexed field into a key-range read instead of reading the whole store,
+and `@signaldb/sqlite` turns the same equalities into an indexed SQL lookup.
 
 `query` is consulted by the data adapters that read from storage on every
 query — [`AsyncDataAdapter`](/reference/core/asyncdataadapter/),

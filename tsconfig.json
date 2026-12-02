@@ -34,6 +34,7 @@
       "@signaldb/sinuous": ["./packages/reactivity-adapters/sinuous/src/index.ts"],
       "@signaldb/sjs": ["./packages/reactivity-adapters/sjs/src/index.ts"],
       "@signaldb/solid": ["./packages/reactivity-adapters/solid/src/index.ts"],
+      "@signaldb/sqlite": ["./packages/storage-adapters/sqlite/src/index.ts"],
       "@signaldb/svelte": ["./packages/reactivity-adapters/svelte/index.svelte.ts"],
       "@signaldb/sync": ["./packages/base/sync/src/index.ts"],
       "@signaldb/usignal": ["./packages/reactivity-adapters/usignal/src/index.ts"],
