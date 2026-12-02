@@ -168,6 +168,12 @@ the live queries of every other, and each query's updates go only to the
 connections that registered it. A collection's storage is set up when the first
 connection registers it and released when the last one is gone.
 
+A write fires the collection's `added`, `changed` and `removed` events only in
+the tab that made it. The other tabs see the new data in their queries, but no
+event. A [`SyncManager`](/reference/sync/) records local changes from these
+events, so with several tabs every tab needs its own; see
+[Multiple Tabs](/sync/multiple-tabs/) for syncing once per browser anyway.
+
 `connect` returns a function that disconnects the endpoint again: it stops
 listening (through `removeEventListener`, if the endpoint has one) and releases
 the collections and queries that connection registered. Call it when the other

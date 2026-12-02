@@ -120,6 +120,7 @@ export default withMermaid({
             { text: 'Data Adapters', link: '/data-adapters/' },
             { text: 'Reactivity', link: '/reactivity/' },
             { text: 'Synchronization', link: '/sync/' },
+            { text: 'Multiple Tabs', link: '/sync/multiple-tabs/' },
             { text: 'ORM', link: '/orm/' },
             { text: 'Relationships', link: '/relationships/' },
             { text: 'Developer Tools', link: '/devtools/' },
@@ -232,7 +233,14 @@ export default withMermaid({
                 { text: 'Utilities', link: '/reference/core/utilities/' },
               ],
             },
-            { text: '@signaldb/sync', link: '/reference/sync/' },
+            {
+              text: '@signaldb/sync',
+              collapsed: true,
+              items: [
+                { text: 'SyncManager', link: '/reference/sync/' },
+                { text: 'createSyncCoordinator', link: '/reference/sync/createsynccoordinator/' },
+              ],
+            },
           ],
         },
         {

@@ -42,6 +42,21 @@ export type SyncOperation = {
   status: 'error',
   end: number,
   error: any,
+} | {
+  status: 'requested',
+  onlyWithChanges?: boolean,
+  end?: never,
+  error?: never,
+} | {
+  status: 'fulfilled',
+  onlyWithChanges?: boolean,
+  end: number,
+  error?: never,
+} | {
+  status: 'failed',
+  onlyWithChanges?: boolean,
+  end: number,
+  error: string,
 })
 
 export type LoadResponse<T> = {

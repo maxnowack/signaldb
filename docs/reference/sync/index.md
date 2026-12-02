@@ -73,6 +73,7 @@ Creates a new instance of `SyncManager`.
   - `onError`: Optional function to handle errors.
   - `autostart`: Optional flag to start syncing automatically after adding collections (default: `true`).
   - `debounceTime`: Optional time in milliseconds to debounce pushing changes (default: `100`).
+  - `coordinator`: Optional coordinator from [`createSyncCoordinator`](/reference/sync/createsynccoordinator/) for an app that runs in several instances on shared data. Only the elected instance pulls, pushes and calls `registerRemoteChange`; every instance records its own changes. Requires a `dataAdapter` that all instances share — the constructor throws without one. See [Multiple Tabs](/sync/multiple-tabs/).
 
 
 ## Methods
@@ -139,6 +140,16 @@ Checks if a specific collection or any collection is currently being synced. Cal
 - `boolean`: `true` if syncing, `false` otherwise.
 - `Promise<boolean>` if `async` is `true`.
 
+### `isLeader()`
+
+⚡️ this function is reactive!
+
+Checks whether this sync manager is the one that pulls, pushes and listens for remote changes. Without a `coordinator` it always is. With one, it is `true` in the elected instance and `false` in all others, and it changes when the elected instance closes and this one takes over.
+
+#### Returns
+
+- `boolean`: `true` if this sync manager talks to the server.
+
 ### `isReady()`
 
 Returns a promise that resolves once the sync manager's own collections — changes, snapshots and sync operations — are ready. `sync` and `syncAll` wait for it themselves; you only need it to wait for the sync manager before calling anything else.
@@ -154,9 +165,13 @@ Starts the sync process for a specific collection.
   - `force` (`boolean`, optional): If `true`, forces the sync process even if no changes are detected.
   - `onlyWithChanges` (`boolean`, optional): If `true`, syncs only if there are changes.
 
+In an instance that is not elected (see [`isLeader`](#isleader)), `sync` asks the elected instance to sync the collection and resolves once it has, or rejects with its error. `syncAll` and `pushChanges` do the same for each collection.
+
 ### `startSync(name)`
 
 Setup a collection to be synced with remote changes and enable automatic pushing changes to the remote source.
+
+In an instance that is not elected, the collection's changes are still recorded, but the elected instance pushes them and listens for remote changes. If this instance is elected later, it starts listening then.
 
 #### Parameters
 

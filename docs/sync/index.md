@@ -357,6 +357,8 @@ const syncManager = new SyncManager({
 })
 ```
 
+If your app runs in several tabs, every tab would register its own listener and pull on its own. See [Multiple Tabs](/sync/multiple-tabs/) for listening and pulling in one tab only.
+
 ### Example Implementations
 
 #### Simple RESTful API
