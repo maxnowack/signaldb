@@ -540,7 +540,7 @@ export default class WorkerDataAdapterHost<
     endpoint: WorkerDataAdapterHostEndpoint,
     id: string,
     data: any,
-    error: Error | null = null,
+    error: Error | null,
     type: 'response' | 'queryUpdate' | 'ready' = 'response',
   ) {
     endpoint.postMessage({ id, workerId: this.id, type, data, error })
