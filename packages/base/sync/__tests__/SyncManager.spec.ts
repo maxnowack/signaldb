@@ -2137,6 +2137,73 @@ it('should not register duplicate listeners when adding a collection twice', asy
   await syncManager.dispose()
 })
 
+it('should reject adding a collection that another sync manager still syncs', async () => {
+  const collection = new Collection<TestItem, string, any>()
+  const firstManager = new SyncManager<any, any>({
+    id: 'first',
+    pull: vi.fn(() => Promise.resolve({ items: [{ id: '1', name: 'Item 1' }] })),
+    push: vi.fn(),
+  })
+  const secondManager = new SyncManager<any, any>({
+    id: 'second',
+    pull: vi.fn(() => Promise.resolve({ items: [{ id: '1', name: 'Item 1' }] })),
+    push: vi.fn(),
+  })
+  await Promise.all([firstManager.isReady(), secondManager.isReady()])
+  firstManager.addCollection(collection, { name: 'todos' })
+
+  expect(() => secondManager.addCollection(collection, { name: 'todos' })).toThrow(
+    "The collection is already registered as 'todos' in another SyncManager. A collection can only be synced by one registration at a time. Call removeCollection('todos') or dispose() on that SyncManager before adding the collection again.",
+  )
+  expect(collection.listenerCount('added')).toBe(1)
+
+  await firstManager.dispose()
+  secondManager.addCollection(collection, { name: 'todos' })
+  await secondManager.syncAll()
+  await expect(collection.find({}, { async: true }).fetch())
+    .resolves.toEqual([{ id: '1', name: 'Item 1' }])
+  await secondManager.dispose()
+})
+
+it('should reject adding a collection under a second name', async () => {
+  const syncManager = new SyncManager<any, any>({
+    pull: vi.fn(() => Promise.resolve({ items: [] })),
+    push: vi.fn(),
+  })
+  const collection = new Collection<TestItem, string, any>()
+  await syncManager.isReady()
+  syncManager.addCollection(collection, { name: 'first' })
+
+  expect(() => syncManager.addCollection(collection, { name: 'second' })).toThrow(
+    "The collection is already registered as 'first' in this SyncManager.",
+  )
+  expect(() => syncManager.getCollectionProperties('second')).toThrow()
+
+  await syncManager.removeCollection('first')
+  syncManager.addCollection(collection, { name: 'second' })
+  expect(collection.listenerCount('added')).toBe(1)
+  await syncManager.dispose()
+})
+
+it('should release a collection that was replaced under its name', async () => {
+  const syncManager = new SyncManager<any, any>({
+    pull: vi.fn(() => Promise.resolve({ items: [] })),
+    push: vi.fn(),
+  })
+  const otherManager = new SyncManager<any, any>({
+    id: 'other',
+    pull: vi.fn(() => Promise.resolve({ items: [] })),
+    push: vi.fn(),
+  })
+  const replacedCollection = new Collection<TestItem, string, any>()
+  await Promise.all([syncManager.isReady(), otherManager.isReady()])
+  syncManager.addCollection(replacedCollection, { name: 'todos' })
+  syncManager.addCollection(new Collection<TestItem, string, any>(), { name: 'todos' })
+
+  expect(() => otherManager.addCollection(replacedCollection, { name: 'todos' })).not.toThrow()
+  await Promise.all([syncManager.dispose(), otherManager.dispose()])
+})
+
 it('should detach listeners and stop tracking a collection on removeCollection', async () => {
   const syncManager = new SyncManager<any, any>({
     pull: vi.fn(() => Promise.resolve({ items: [] })),
