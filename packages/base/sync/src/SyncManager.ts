@@ -104,7 +104,7 @@ export default class SyncManager<
   protected snapshots: Collection<Snapshot<ItemType>, string>
   protected syncOperations: Collection<SyncOperation, string>
   protected scheduledPushes: Set<string> = new Set()
-  protected remoteChanges: Omit<Change, 'id' | 'time'>[] = []
+  protected remoteChanges = new Map<string, Map<IdType, Set<Change['type']>>>()
   protected syncQueues: Map<string, PromiseQueue> = new Map()
   protected collectionsReady: Promise<void>
   protected isDisposed = false
@@ -214,7 +214,7 @@ export default class SyncManager<
     this.collections.clear()
     this.syncQueues.clear()
     this.scheduledPushes.clear()
-    this.remoteChanges.length = 0
+    this.remoteChanges.clear()
     await Promise.all([
       this.changes.dispose(),
       this.snapshots.dispose(),
@@ -264,30 +264,12 @@ export default class SyncManager<
     // otherwise every re-registration would add another set of listeners
     this.detachSyncListeners(options.name)
 
-    const hasRemoteChange = (change: Omit<Change, 'id' | 'time'>) => {
-      for (const remoteChange of this.remoteChanges) {
-        if (
-          (remoteChange == null)
-          || (remoteChange.collectionName !== change.collectionName)
-          || (remoteChange.type !== change.type)
-        ) continue
-
-        if (change.type === 'remove' && remoteChange.data !== change.data) continue
-        if (remoteChange.data.id !== change.data.id) continue
-        return true
-      }
-      return false
-    }
-    const removeRemoteChanges = (collectionName: string, id: IdType) => {
-      const newRemoteChanges: (Omit<Change, 'id' | 'time'> | null)[] = [...this.remoteChanges]
-      for (let i = 0; i < newRemoteChanges.length; i += 1) {
-        const item = newRemoteChanges[i]
-        if ((item == null) || (item.collectionName !== collectionName)) continue
-        if (item.type === 'remove' && item.data !== id) continue
-        if (item.data.id !== id) continue
-        newRemoteChanges[i] = null
-      }
-      this.remoteChanges = newRemoteChanges.filter(item => item != null)
+    const consumeRemoteChange = (type: Change['type'], id: IdType) => {
+      const collectionChanges = this.remoteChanges.get(options.name)
+      if (!collectionChanges?.get(id)?.has(type)) return false
+      collectionChanges.delete(id)
+      if (collectionChanges.size === 0) this.remoteChanges.delete(options.name)
+      return true
     }
 
     /**
@@ -308,8 +290,7 @@ export default class SyncManager<
     const onAdded: SyncListeners<CollectionItem, IdType>['added'] = (item) => {
       if (this.isDisposed) return
       // skip the change if it was a remote change
-      if (hasRemoteChange({ collectionName: options.name, type: 'insert', data: item })) {
-        removeRemoteChanges(options.name, item.id)
+      if (consumeRemoteChange('insert', item.id)) {
         return
       }
       void persistChange({
@@ -323,8 +304,7 @@ export default class SyncManager<
       if (this.isDisposed) return
       const data = { id, modifier }
       // skip the change if it was a remote change
-      if (hasRemoteChange({ collectionName: options.name, type: 'update', data })) {
-        removeRemoteChanges(options.name, id)
+      if (consumeRemoteChange('update', id)) {
         return
       }
       void persistChange({
@@ -337,8 +317,7 @@ export default class SyncManager<
     const onRemoved: SyncListeners<CollectionItem, IdType>['removed'] = ({ id }) => {
       if (this.isDisposed) return
       // skip the change if it was a remote change
-      if (hasRemoteChange({ collectionName: options.name, type: 'remove', data: id })) {
-        removeRemoteChanges(options.name, id)
+      if (consumeRemoteChange('remove', id)) {
         return
       }
       void persistChange({
@@ -379,6 +358,26 @@ export default class SyncManager<
           this.options.onError(this.getCollectionProperties(options.name).options, error)
         })
     }
+  }
+
+  /**
+   * Tracks remote write notifications without retaining or scanning their item payloads.
+   * @param collectionName - The collection receiving the writes.
+   * @param id - The ID of the remote item.
+   * @param types - The notifications the write can produce.
+   */
+  protected addRemoteChanges(collectionName: string, id: IdType, ...types: Change['type'][]) {
+    let collectionChanges = this.remoteChanges.get(collectionName)
+    if (!collectionChanges) {
+      collectionChanges = new Map()
+      this.remoteChanges.set(collectionName, collectionChanges)
+    }
+    let pendingTypes = collectionChanges.get(id)
+    if (!pendingTypes) {
+      pendingTypes = new Set()
+      collectionChanges.set(id, pendingTypes)
+    }
+    for (const type of types) pendingTypes.add(type)
   }
 
   protected flushScheduledPushes() {
@@ -722,30 +721,14 @@ export default class SyncManager<
       }).fetch(),
       insert: async (item) => {
         // add multiple remote changes as we don't know if the item will be updated or inserted during replace
-        this.remoteChanges.push({
-          collectionName: name,
-          type: 'insert',
-          data: item,
-        }, {
-          collectionName: name,
-          type: 'update',
-          data: { id: item.id, modifier: { $set: item } },
-        })
+        this.addRemoteChanges(name, item.id, 'insert', 'update')
 
         // replace the item
         await collection.replaceOne({ id: item.id } as Selector<any>, item, { upsert: true })
       },
       update: async (itemId, modifier) => {
         // add multiple remote changes as we don't know if the item will be updated or inserted during replace
-        this.remoteChanges.push({
-          collectionName: name,
-          type: 'insert',
-          data: { id: itemId, ...modifier.$set },
-        }, {
-          collectionName: name,
-          type: 'update',
-          data: { id: itemId, modifier },
-        })
+        this.addRemoteChanges(name, itemId, 'insert', 'update')
 
         await collection.updateOne({ id: itemId } as Selector<any>, {
           ...modifier,
@@ -757,11 +740,7 @@ export default class SyncManager<
           id: itemId,
         } as Selector<any>, { reactive: false, async: true }).count() > 0
         if (!isItemExists) return
-        this.remoteChanges.push({
-          collectionName: name,
-          type: 'remove',
-          data: itemId,
-        })
+        this.addRemoteChanges(name, itemId, 'remove')
         await collection.removeOne({ id: itemId } as Selector<any>)
       },
       batch: async (fn) => {
@@ -826,15 +805,7 @@ export default class SyncManager<
       // update all items that are in the snapshot
       await Promise.all(snapshot.map(async (item) => {
         // add multiple remote changes as we don't know if the item will be updated or inserted during replace
-        this.remoteChanges.push({
-          collectionName: name,
-          type: 'insert',
-          data: item,
-        }, {
-          collectionName: name,
-          type: 'update',
-          data: { id: item.id, modifier: { $set: item } },
-        })
+        this.addRemoteChanges(name, item.id, 'insert', 'update')
 
         // replace the item
         await collection.replaceOne({ id: item.id } as Selector<any>, item, { upsert: true })

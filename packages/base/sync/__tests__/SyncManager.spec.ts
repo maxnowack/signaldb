@@ -1261,7 +1261,7 @@ it('should not leave any remote changes after successful pull', async () => {
   expect(onError).not.toHaveBeenCalled()
   expect(mockPull).toHaveBeenCalled()
   // @ts-expect-error - private property
-  expect(syncManager.remoteChanges.length).toBe(0)
+  expect(syncManager.remoteChanges.size).toBe(0)
 })
 
 it('should reset if syncmanager snapshot and collection are not in sync', async () => {
@@ -1318,7 +1318,7 @@ it('should reset if syncmanager snapshot and collection are not in sync', async 
   expect(mockPull).toHaveBeenCalled()
 
   // @ts-expect-error - private property
-  expect(syncManager.remoteChanges.length).toBe(0)
+  expect(syncManager.remoteChanges.size).toBe(0)
 })
 
 it('should start sync after internal collections are ready', async () => {
@@ -1854,16 +1854,14 @@ it('skips remote changes already tracked locally', async () => {
   const collection = withAsyncQueries(new Collection<TestItem, string, any>())
   syncManager.addCollection(collection, { name: 'test' })
 
-  ;((syncManager as any).remoteChanges as any[]).push(
-    null,
-    { collectionName: 'test', type: 'insert', data: { id: 'other', name: 'Other' } },
-    { collectionName: 'test', type: 'insert', data: { id: 'remote', name: 'Remote' } },
-  )
+  ;(syncManager as any).addRemoteChanges('test', 'other', 'insert')
+  ;(syncManager as any).addRemoteChanges('test', 'remote', 'insert')
 
   await collection.insert({ id: 'remote', name: 'Remote' })
 
-  const remainingRemoteChanges = (syncManager as any).remoteChanges as any[]
-  expect(remainingRemoteChanges.some(change => change?.data?.id === 'remote')).toBe(false)
+  const remainingRemoteChanges = (syncManager as any).remoteChanges as
+    Map<string, Map<string, unknown>>
+  expect(remainingRemoteChanges.get('test')?.has('remote')).toBe(false)
 })
 
 it('routes change recording failures to onError when provided', async () => {
