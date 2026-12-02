@@ -160,6 +160,7 @@ export default withMermaid({
           items: [
             { text: 'Angular', link: '/guides/angular/' },
             { text: 'React', link: '/guides/react/' },
+            { text: 'React Native', link: '/guides/react-native/' },
             { text: 'Solid', link: '/guides/solid-js/' },
             { text: 'Svelte', link: '/guides/svelte/' },
             { text: 'Vue', link: '/guides/vue/' },
