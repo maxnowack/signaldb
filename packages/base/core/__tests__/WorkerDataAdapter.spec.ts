@@ -116,7 +116,7 @@ describe('WorkerDataAdapter', () => {
   beforeEach(() => {
     mockWorker = new MockWorker()
     adapter = new WorkerDataAdapter(mockWorker, { id: 'test-adapter' })
-    collection = { name: 'test' } as unknown as Collection<TestItem>
+    collection = { name: 'test', isBatchOperationInProgress: () => false } as unknown as Collection<TestItem>
     mockWorker.emitReady('test-adapter')
   })
 
@@ -1447,7 +1447,7 @@ describe('WorkerDataAdapter readiness', () => {
   beforeEach(() => {
     mockWorker = new MockWorker()
     adapter = new WorkerDataAdapter(mockWorker, { id: 'test-adapter' })
-    collection = { name: 'test' } as unknown as Collection<TestItem>
+    collection = { name: 'test', isBatchOperationInProgress: () => false } as unknown as Collection<TestItem>
     mockWorker.emitReady('test-adapter')
   })
 

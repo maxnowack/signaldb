@@ -49,7 +49,7 @@ async function withMatchingQuery() {
   const adapter = new WorkerDataAdapter(worker, { id: 'bench' })
   worker.emit({ type: 'ready', workerId: 'bench' })
   const backend = adapter.createCollectionBackend(
-    { name: 'bench' } as unknown as Collection<BenchItem>,
+    { name: 'bench', isBatchOperationInProgress: () => false } as unknown as Collection<BenchItem>,
     [],
   )
   await backend.isReady()
@@ -99,7 +99,7 @@ async function withObservedItems(size: number) {
   const adapter = new WorkerDataAdapter(worker, { id: 'bench' })
   worker.emit({ type: 'ready', workerId: 'bench' })
   const backend = adapter.createCollectionBackend(
-    { name: 'bench' } as unknown as Collection<BenchItem>,
+    { name: 'bench', isBatchOperationInProgress: () => false } as unknown as Collection<BenchItem>,
     [],
   )
   await backend.isReady()

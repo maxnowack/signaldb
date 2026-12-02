@@ -88,7 +88,7 @@ describe('serving a query while a write is in flight', () => {
     adapter = new WorkerDataAdapter(worker, { id: 'test' })
     worker.emit({ type: 'ready', workerId: 'test' })
     backend = adapter.createCollectionBackend(
-      { name: 'test' } as unknown as Collection<TestItem>,
+      { name: 'test', isBatchOperationInProgress: () => false } as unknown as Collection<TestItem>,
       [],
     )
     await backend.isReady()
