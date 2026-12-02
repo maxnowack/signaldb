@@ -293,6 +293,11 @@ Here is an overview of the events:
 * `changed`: Fired when an existing item in the collection undergoes modification. The event handler receives the modified item, the modifier that was applied and — when the data adapter reports it — the item as it was before the modification. All data adapters shipped with SignalDB report it; a custom one that does not simply omits the third argument.
 * `removed`: Signaled when an item is removed or deleted from the collection. The event handler receives the removed item.
 * `validate`: Emitted when an item should be validated. The event handler receives the item as an argument. Validate the item inside of the event handler and throw an error if the item is invalid. This will prevent the item from being inserted or updated.
+* `validate.insert`, `validate.update`, `validate.replace`, `validate.remove`: Emitted before a write of that kind, so that each operation can be validated with its own rules. Throwing an error in the handler rejects the write. They fire after `validate`, which keeps working as before. See [Validating per Operation](/schema-validation/#validating-per-operation) for details.
+  * `validate.insert(next)` receives the item that is about to be inserted. It is also emitted when an upsert inserts an item.
+  * `validate.update(next, previous, modifier)` receives, for each item `updateOne` or `updateMany` is about to change, the item as it will be stored, the item as it is stored now and the modifier (without `$setOnInsert`).
+  * `validate.replace(next, previous)` receives the replacement as it will be stored (including the id) and the item it replaces.
+  * `validate.remove(previous)` receives each item `removeOne` or `removeMany` is about to remove.
 
 In addition to that, the collection will fire events for each executed method. For example, if you call `.updateOne()`, the collection will fire an `updateOne` event. The event handler will receive the selector and the modifier as arguments.
 

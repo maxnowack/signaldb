@@ -116,6 +116,49 @@ await Posts.insert({ title: 'Hello, World!', content: 'This is a post content.' 
 await Posts.insert({ title: 'Hello, World!' })
 ```
 
+## Validating per Operation
+
+The [`validate`](/reference/core/collection/#events) event receives the item as it will be stored, but not which operation produces it. When inserts and updates have to follow different rules, for instance because an update must always set an `updated_at` field, or when removing an item has to be checked as well, listen to the operation-specific events instead.
+
+| Event | Emitted by | Handler arguments |
+| --- | --- | --- |
+| `validate.insert` | `insert`, `insertMany` and an upsert that inserts | `(next)` |
+| `validate.update` | `updateOne`, `updateMany` | `(next, previous, modifier)` |
+| `validate.replace` | `replaceOne` | `(next, previous)` |
+| `validate.remove` | `removeOne`, `removeMany` | `(previous)` |
+
+`next` is the item as it will be stored, `previous` is the item as it is stored now, and `modifier` is the modifier of the update without `$setOnInsert`. Write operations that touch several items emit the event once per item, and validate every item before any of them is written. Throwing an error rejects the write, exactly like with `validate`.
+
+```ts
+import { Collection, DefaultDataAdapter } from '@signaldb/core'
+import { z } from 'zod'
+
+const PostInsertSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+})
+const PostUpdateSchema = PostInsertSchema.extend({
+  updatedAt: z.number(),
+})
+
+const Posts = new Collection('posts', new DefaultDataAdapter())
+
+Posts.on('validate.insert', (next) => {
+  PostInsertSchema.parse(next)
+})
+Posts.on('validate.update', (next, previous, modifier) => {
+  PostUpdateSchema.parse(next)
+  if (modifier.$set?.updatedAt == null) throw new Error('An update must set updatedAt')
+})
+Posts.on('validate.remove', (previous) => {
+  if (previous.locked) throw new Error('Locked posts cannot be removed')
+})
+```
+
+These events fire after `validate`, which keeps receiving the same items as before and is not emitted for removes. You can combine both, for instance a `validate` handler for the rules every stored item has to follow and `validate.update` for what only applies to updates.
+
+To hand a validator the item as it is stored now, updates, replaces and removes read the affected items before writing them. This read only happens when a matching validation event has a listener. With a data adapter that answers asynchronously, like `AsyncDataAdapter` or `WorkerDataAdapter`, it costs one extra round trip per write. The read and the write are not atomic, so a write that runs concurrently can change the items in between.
+
 ## Additional Considerations
 
 - **Error Management:** Because writes are asynchronous, a failed validation surfaces as a rejected promise. Await the write and catch it, or the failure ends up in an unhandled rejection instead of in front of the user.
