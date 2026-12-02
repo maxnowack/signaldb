@@ -133,6 +133,7 @@ export default withMermaid({
             { text: '@signaldb/core', link: '/changelog/core/' },
             { text: '@signaldb/sync', link: '/changelog/sync/' },
             { text: '@signaldb/devtools', link: '/changelog/devtools/' },
+            { text: '@signaldb/electron', link: '/changelog/electron/' },
             { text: '@signaldb/react', link: '/changelog/react/' },
             { text: '@signaldb/fs', link: '/changelog/fs/' },
             { text: '@signaldb/generic-fs', link: '/changelog/generic-fs/' },
