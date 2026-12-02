@@ -110,6 +110,12 @@ the adapter keep working. When the last of them is disposed, the adapter calls
 `terminate()` on the endpoint, if it has one, and rejects every further call
 with `WorkerDataAdapter is disposed`.
 
+Inside `collection.batch()` or a scoped `Collection.batch()`, optimistic query
+notifications wait until the owning collection's batch ends. Explicit reads
+inside the batch still reflect current pending writes. The final notification
+does not carry a delta, since such a read may have changed the consumer's
+comparison baseline. Other collections continue to notify normally.
+
 ## `WorkerDataAdapterHost`
 
 ```ts

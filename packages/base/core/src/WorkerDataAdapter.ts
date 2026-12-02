@@ -126,6 +126,8 @@ interface PendingWriteState {
  * `WorkerDataAdapterHost` inside the worker and keeps only the results of the active queries on
  * the main thread, which the host updates with deltas. Writes that are still in flight are
  * applied optimistically to those results until the worker confirms or rejects them.
+ * Collection batches defer optimistic query notifications until that collection's batch ends;
+ * explicit reads within the batch still see the current pending writes.
  */
 export default class WorkerDataAdapter implements DataAdapter {
   // Records one id's contribution from the write being registered. `seq` only ever grows, so the
@@ -186,6 +188,11 @@ export default class WorkerDataAdapter implements DataAdapter {
   private collectionReady: Map<string, Promise<void>> = new Map()
   private batchExecutionHelpers: Map<string, ReturnType<typeof batchOnNextTick<string>>> = new Map()
   private queries: Record<string, Map<string, QueryRecord>> = {}
+  private collections = new Map<string, Collection<any, any, any, any>>()
+  private deferredQueryNotifications = new Map<string, {
+    queries: Set<string>,
+    flush: () => void,
+  }>()
 
   // Resolvers for `exec` calls that are still waiting for their response, keyed by message id.
   // Together with the query registry above this is everything the shared dispatcher needs to route
@@ -646,7 +653,9 @@ export default class WorkerDataAdapter implements DataAdapter {
     const affected = this.affectedQueries(collectionName, upserts, affectedIds)
     // Captured before the write is registered, so the notification below can say what actually
     // changed for a reader rather than just that something did.
-    const servedBefore = this.servedResults(collectionName, affected)
+    const servedBefore = this.deferQueryNotifications(collectionName, affected)
+      ? null
+      : this.servedResults(collectionName, affected)
 
     const seq = this.pendingWriteSeq += 1
     const state = this.pendingWrites.get(collectionName)
@@ -669,7 +678,7 @@ export default class WorkerDataAdapter implements DataAdapter {
     this.bumpPendingWriteVersion(collectionName)
     const addedVersion = this.pendingWriteVersions.get(collectionName) ?? 0
     state.lastChange = { version: addedVersion, ids: [...affectedIds] }
-    this.notifyWithDeltas(collectionName, affected, servedBefore)
+    if (servedBefore) this.notifyWithDeltas(collectionName, affected, servedBefore)
 
     return () => {
       const current = this.pendingWrites.get(collectionName)
@@ -678,7 +687,9 @@ export default class WorkerDataAdapter implements DataAdapter {
       // Already dropped: settling twice must not take a *later* write's contribution back out.
       if (!settled) return
       const affectedOnDrop = this.affectedQueries(collectionName, upserts, affectedIds)
-      const beforeDrop = this.servedResults(collectionName, affectedOnDrop)
+      const beforeDrop = this.deferQueryNotifications(collectionName, affectedOnDrop)
+        ? null
+        : this.servedResults(collectionName, affectedOnDrop)
       current.writes.delete(seq)
       settled.upserts.forEach((item, id) => WorkerDataAdapter.dropPendingEntry(current, id, seq))
       settled.deletes.forEach(id => WorkerDataAdapter.dropPendingEntry(current, id, seq))
@@ -692,7 +703,7 @@ export default class WorkerDataAdapter implements DataAdapter {
       }
       // By the time a write settles the host's own answer has usually already landed, so dropping
       // the optimistic copy changes nothing a reader can see and produces no notification at all.
-      this.notifyWithDeltas(collectionName, affectedOnDrop, beforeDrop)
+      if (beforeDrop) this.notifyWithDeltas(collectionName, affectedOnDrop, beforeDrop)
     }
   }
 
@@ -720,6 +731,38 @@ export default class WorkerDataAdapter implements DataAdapter {
 
   private servedResults(collectionName: string, queries: QueryRecord[]) {
     return new Map(queries.map(query => [query, this.servedResult(collectionName, query)]))
+  }
+
+  /**
+   * Defers optimistic query notifications until the owning collection's batch ends.
+   * Explicit reads still materialize the current pending writes. The final notification omits
+   * a delta because an explicit read may have changed the consumer's comparison baseline.
+   * @param collectionName - The collection receiving the writes.
+   * @param queries - Queries affected by this write.
+   * @returns Whether notifications were deferred.
+   */
+  private deferQueryNotifications(collectionName: string, queries: QueryRecord[]): boolean {
+    const collection = this.collections.get(collectionName)
+    if (queries.length === 0 || !collection?.isBatchOperationInProgress()) return false
+    let pending = this.deferredQueryNotifications.get(collectionName)
+    if (!pending) {
+      const queryIds = new Set<string>()
+      pending = {
+        queries: queryIds,
+        flush: () => {
+          this.deferredQueryNotifications.delete(collectionName)
+          for (const id of queryIds) {
+            const query = this.queries[collectionName]?.get(id)
+            if (!query) continue
+            for (const callback of query.stateChangeCallbacks) callback(query.state)
+          }
+        },
+      }
+      this.deferredQueryNotifications.set(collectionName, pending)
+    }
+    for (const query of queries) pending.queries.add(queryId(query.selector, query.options))
+    collection.onPostBatch(pending.flush)
+    return this.deferredQueryNotifications.has(collectionName)
   }
 
   // Tells each query what changed for someone reading it, and says nothing to a query where the
@@ -872,6 +915,7 @@ export default class WorkerDataAdapter implements DataAdapter {
     collection: Collection<T, I, E, U>,
     indices: string[],
   ): CollectionBackend<T, I> {
+    this.collections.set(collection.name, collection)
     this.queries[collection.name] = new Map()
     this.execInBackground('registerCollection', collection.name, [indices])
     this.collectionReady.set(collection.name, this.exec('isReady', collection.name))
@@ -990,6 +1034,8 @@ export default class WorkerDataAdapter implements DataAdapter {
       // lifecycle methods
       dispose: async () => {
         await this.exec('unregisterCollection', collection.name)
+        this.collections.delete(collection.name)
+        this.deferredQueryNotifications.delete(collection.name)
         this.collectionReady.delete(collection.name)
         this.batchExecutionHelpers.delete(collection.name)
         delete this.queries[collection.name]

@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+* Worker-backed collection batches no longer reproject and compare growing query
+  results for every inserted record. Optimistic notifications are coalesced until
+  that collection's batch ends; explicit reads inside the batch stay current,
+  including nested or rejected batches. In a local MessageChannel benchmark,
+  a 4,000-record batch into an observed projection averaged 100 ms instead of
+  13,536 ms; 1,000 records averaged 27 ms instead of 809 ms, over five samples each.
+
 * Disposing a worker-backed collection now waits for its pending storage setup
   to finish or fail before acknowledging disposal. Initialization can no longer
   continue writing migrated data after disposal has completed.

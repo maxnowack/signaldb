@@ -138,6 +138,77 @@ describe('worker round trip', () => {
     }
   }
 
+  it('coalesces a growing projected query during a collection batch', async () => {
+    await setup([])
+    const cursor = collection.find({ status: 'open' }, { fields: { rank: 1 } })
+    const until = observe(cursor)
+    await until(items => items.length === 0)
+    const items = seed(500)
+    let writes = 0
+    const originalSet = Map.prototype.set
+    /**
+     * Counts map work without allocating a spy call for each entry.
+     * @template Key
+     * @template Value
+     * @param key - The map key.
+     * @param value - The map value.
+     * @returns The map instance.
+     */
+    Map.prototype.set = function<Key, Value>(this: Map<Key, Value>, key: Key, value: Value) {
+      writes += 1
+      originalSet.call(this, key, value)
+      return this
+    }
+    try {
+      await collection.batch(async () => {
+        await Promise.all(items.map(item => collection.insert(item)))
+      })
+    } finally {
+      Map.prototype.set = originalSet
+    }
+    const result = await until(current => current.length === items.length)
+    expect(result).toEqual(items.map(item => ({ id: item.id, rank: item.rank })))
+    expect(writes).toBeLessThanOrEqual(items.length * 200)
+  })
+
+  it('keeps projected reads current inside nested batches and flushes after rejection', async () => {
+    await setup(seed(2))
+    const cursor = collection.find({ status: 'open' }, { fields: { rank: 1 } })
+    const until = observe(cursor)
+    await until(items => items.length === 2)
+    await expect(collection.batch(async () => {
+      await collection.updateOne({ id: 'item-0' }, { $set: { rank: 8 } })
+      expect(scope.read(() => cursor.fetch())).toEqual([
+        { id: 'item-0', rank: 8 }, { id: 'item-1', rank: 1 },
+      ])
+      await collection.batch(async () => {
+        await collection.insert({ id: 'extra', status: 'open', rank: 3 })
+        expect(scope.read(() => cursor.fetch())).toHaveLength(3)
+      })
+      throw new Error('batch failed')
+    })).rejects.toThrow('batch failed')
+    expect(await until(items => items.length === 3)).toEqual([
+      { id: 'item-0', rank: 8 }, { id: 'item-1', rank: 1 }, { id: 'extra', rank: 3 },
+    ])
+    await collection.updateOne({ id: 'item-0' }, { $set: { rank: 9 } })
+    await until(items => items[0]?.rank === 9)
+  })
+
+  it('does not publish a changed item when a batch restores its original value', async () => {
+    await setup(seed(1))
+    const cursor = collection.find({ status: 'open' }, { fields: { rank: 1 } })
+    const until = observe(cursor)
+    await until(items => items.length === 1)
+    const changed = vi.fn()
+    openObservations.push(cursor.observeChanges({ changed }))
+    await collection.batch(async () => {
+      await collection.updateOne({ id: 'item-0' }, { $set: { rank: 8 } })
+      await collection.updateOne({ id: 'item-0' }, { $set: { rank: 0 } })
+    })
+    expect(scope.read(() => cursor.fetch())).toEqual([{ id: 'item-0', rank: 0 }])
+    expect(changed).not.toHaveBeenCalled()
+  })
+
   describe('correctness', () => {
     beforeEach(async () => {
       await setup(seed(5))
