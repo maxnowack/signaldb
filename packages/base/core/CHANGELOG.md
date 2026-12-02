@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-02
+
 ### Added
 
 * `withPlugins(collection, ...plugins)` installs collection plugins, which add methods to a collection, so that a package can extend collections without a change to core. It returns the same collection typed with the added methods, also for a collection created with an explicit item type (`new Collection<Post>(…)`). A plugin that would replace an existing member throws, and `Collection#dispose()` disposes the plugins first, while the collection is still usable. To write a plugin, implement the exported `CollectionPlugin` type. Collections without plugins behave as before.

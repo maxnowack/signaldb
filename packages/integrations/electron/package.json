@@ -1,6 +1,6 @@
 {
   "name": "@signaldb/electron",
-  "version": "1.0.0",
+  "version": "2.1.0",
   "description": "Electron integration for SignalDB: one data layer in the main process, live collections in every window",
   "scripts": {
     "build": "rimraf dist && vite build",
@@ -75,7 +75,7 @@
     "dist"
   ],
   "peerDependencies": {
-    "@signaldb/core": "^2.1.0-0",
+    "@signaldb/core": "^2.1.0",
     "electron": ">=20.0.0"
   },
   "peerDependenciesMeta": {

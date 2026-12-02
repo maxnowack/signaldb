@@ -1,6 +1,6 @@
 {
   "name": "@signaldb/search",
-  "version": "0.0.0",
+  "version": "2.1.0",
   "description": "Full-text and fuzzy search for SignalDB collections, with the search library of your choice",
   "scripts": {
     "build": "rimraf dist && vite build",
@@ -53,6 +53,6 @@
     "dist"
   ],
   "peerDependencies": {
-    "@signaldb/core": "^2.0.0"
+    "@signaldb/core": "^2.1.0"
   }
 }

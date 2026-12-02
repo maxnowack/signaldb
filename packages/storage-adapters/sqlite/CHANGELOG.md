@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-02
+
 ### Added
 
 * `createSQLiteAdapter(driver, tableName)`, a storage adapter that persists a collection in SQLite — on a device with `expo-sqlite` or `op-sqlite`, in Node.js with `node:sqlite`. You connect it to your SQLite library through a two-method `SQLiteDriver` (`execute` and `select`), so the package has no dependency on any of them.

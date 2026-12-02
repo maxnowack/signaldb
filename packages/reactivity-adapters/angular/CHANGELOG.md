@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-02
+
 ### BREAKING CHANGES
 
 * Dropped support for Angular 16. `@angular/core` 17 or newer is now required, because the scope check relies on `assertNotInReactiveContext`, which Angular 16 does not have. Angular 16 projects stay on `@signaldb/angular` 2.0.0.
