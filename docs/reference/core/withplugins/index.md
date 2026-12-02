@@ -42,7 +42,7 @@ const Posts = withPlugins(
 const post = await Posts.newest()
 ```
 
-`newest()` is the plugin written [below](#writing-a-plugin).
+`newest()` is the plugin written [below](#writing-a-plugin). For a complete plugin, see [`@signaldb/search`](/reference/search/), which adds a reactive `search()` method.
 
 `withPlugins` returns the collection you passed in. Only its type differs, because it knows about the added methods. Use the returned value, even though it is the same object.
 
