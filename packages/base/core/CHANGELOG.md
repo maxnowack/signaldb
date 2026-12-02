@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+* `WorkerDataAdapterHost#connect(endpoint)` serves additional `WorkerDataAdapter`s from one host, for instance several tabs on a `SharedWorker` or several windows of an Electron app. All connections share the host's storage: a write through one of them reaches the live queries of every other, and query updates go only to the connections holding that query. The returned function disconnects the endpoint and releases its collections and queries; a collection's storage is set up once and released when its last connection is gone. The constructor now also accepts `null` instead of an endpoint, for a host that is only reached through `connect`. Existing single-endpoint setups behave as before.
+
 ### Fixed
 
 * `WorkerDataAdapter` reuses each active query’s compiled selector across optimistic writes and their acknowledgments, instead of recompiling it for every item. A synthetic 4,000-record batch improved from 105 ms to 48 ms with one observed projection and from 984 ms to 231 ms with ten observed projections (five samples each); pending-write and query notification semantics are unchanged.
