@@ -60,3 +60,8 @@ export { default as WorkerDataAdapterHost } from './WorkerDataAdapterHost'
 export type { WorkerDataAdapterEndpoint } from './WorkerDataAdapter'
 export type { WorkerDataAdapterHostEndpoint } from './WorkerDataAdapterHost'
 export { default as AutoFetchDataAdapter } from './AutoFetchDataAdapter'
+export { default as AutoFetchCollection } from './AutoFetchCollection'
+export type {
+  AutoFetchCollectionOptions,
+  SharedAutoFetchCollectionOptions,
+} from './AutoFetchCollection'

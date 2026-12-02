@@ -221,6 +221,7 @@ export default withMermaid({
               items: [
                 { text: 'Collection', link: '/reference/core/collection/' },
                 { text: 'Cursor', link: '/reference/core/cursor/' },
+                { text: 'AutoFetchCollection', link: '/reference/core/autofetchcollection/' },
                 { text: 'reactiveTransaction', link: '/reference/core/reactivetransaction/' },
                 { text: 'withPlugins', link: '/reference/core/withplugins/' },
                 { text: 'DataAdapter', link: '/reference/core/dataadapter/' },
@@ -354,7 +355,6 @@ export default withMermaid({
       '/examples/rxdb/index.html': '/sync/',
       '/upgrade/v1/index.html': '/upgrade/v2/',
       // Removed in v2 — the concepts they documented live on elsewhere.
-      '/reference/core/autofetchcollection/index.html': '/reference/core/autofetchdataadapter/',
       '/reference/core/combinepersistenceadapters/index.html': '/reference/core/createstorageadapter/',
       '/reference/core/createindex/index.html': '/reference/core/collection/',
       '/reference/core/createindexprovider/index.html': '/reference/core/collection/',
