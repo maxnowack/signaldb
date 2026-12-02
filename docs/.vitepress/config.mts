@@ -116,6 +116,7 @@ export default withMermaid({
             { text: 'Querying Data', link: '/queries/' },
             { text: 'Data manipulation', link: '/data-manipulation/' },
             { text: 'Data Storage', link: '/data-persistence/' },
+            { text: 'Schema Migrations', link: '/data-persistence/migrations/' },
             { text: 'Data Adapters', link: '/data-adapters/' },
             { text: 'Reactivity', link: '/reactivity/' },
             { text: 'Synchronization', link: '/sync/' },
