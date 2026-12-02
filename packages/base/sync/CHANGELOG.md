@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+* `addCollection` throws when the collection is already synced under another name or by another `SyncManager` that hasn't been disposed. Both registrations used to treat each other's pulled data as local changes, so `pull` and `push` ran in an endless loop — typically after hot module replacement or a component re-creating its `SyncManager`. If you create a `SyncManager` dynamically, call `dispose()` on the old one (or `removeCollection(name)`) before adding the same collection again.
 * Applying a large remote snapshot no longer repeatedly scans and copies all pending remote changes on the main thread. Remote notification bookkeeping now scales with the number of changed records, including with asynchronous and worker adapters. A synthetic 5,000-record async sync benchmark improved from 313 ms to 31 ms (five samples).
 * A later local deletion is no longer silently suppressed after the same ID was previously deleted remotely and recreated locally. Remote deletion markers are now consumed when their notification arrives.
 

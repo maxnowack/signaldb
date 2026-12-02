@@ -248,6 +248,20 @@ syncManager.addCollection(someCollection, {
 })
 ```
 
+A collection can only be synced by one registration at a time. Adding it under a second name, or to a second `SyncManager` while the first one still syncs it, throws an error, because each registration would treat the data pulled by the other one as local changes and push and pull it back and forth forever.
+
+If you create a `SyncManager` dynamically — inside a component, per logged-in user, or in a module that is replaced by hot module replacement — while your collections live longer than it, dispose it when it is no longer needed. `dispose()` releases its collections, so a new `SyncManager` can add them again:
+
+```ts
+const syncManager = new SyncManager({ pull, push })
+syncManager.addCollection(someCollection, { name: 'someCollection' })
+
+// when the component unmounts, the user logs out or the module is replaced
+await syncManager.dispose()
+```
+
+To hand over a single collection instead, call `syncManager.removeCollection(name)`.
+
 ### Implementing the `pull` method
 
 After we've added our collection to the `syncManager`, we can start implementing the `pull` method. The `pull` method is responsible for fetching the latest data from the server and applying it to the collection. The `pull` method is called whenever the `syncAll` or the `sync(name)` method are called. During sync, the `pull` method will be called for each collection that was added to the `syncManager`. It's receiving the collection options, passed to the `addCollection` method, as the first parameter and an object with additional information, like the `lastFinishedSyncStart` and `lastFinishedSyncEnd` timestamps, as the second parameter. The `pull` method must return a promise that resolves to an object with either:

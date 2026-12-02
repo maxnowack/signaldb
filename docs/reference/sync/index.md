@@ -93,6 +93,8 @@ Adds a collection to the sync manager.
 
 Adding a collection registers `added`, `changed` and `removed` listeners on it. Calling `addCollection` again with the same `name` replaces the previous registration instead of adding a second set of listeners.
 
+A collection can only be synced by one registration at a time. `addCollection` throws if the collection is already registered under another name, or in another `SyncManager` that hasn't been disposed. Call [`removeCollection`](#removecollection-name) or [`dispose`](#dispose) on the previous registration first.
+
 ### `removeCollection(name)`
 
 Removes a collection from the sync manager. This pauses the sync process for the collection and detaches all event listeners the sync manager attached to it. The collection itself isn't disposed and stays usable afterwards. Listeners registered by your application are left untouched.

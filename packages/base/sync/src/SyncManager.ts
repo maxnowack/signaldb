@@ -18,6 +18,11 @@ type SyncOptions<T extends Record<string, any>> = {
 
 type CleanupFunction = (() => void | Promise<void>) | void
 
+const registrations = new WeakMap<Collection<any, any, any>, {
+  syncManager: SyncManager<any, any, any>,
+  name: string,
+}>()
+
 interface SyncListeners<ItemType extends BaseItem<IdType>, IdType = any> {
   added: (item: ItemType) => void,
   changed: (item: ItemType, modifier: Modifier<ItemType>) => void,
@@ -179,6 +184,10 @@ export default class SyncManager<
     const collectionParameters = this.collections.get(name)
     if (collectionParameters == null) return
     const { collection, syncListeners } = collectionParameters
+    const registration = registrations.get(collection)
+    if (registration?.syncManager === this && registration.name === name) {
+      registrations.delete(collection)
+    }
     if (syncListeners == null) return
     collection.off('added', syncListeners.added)
     collection.off('changed', syncListeners.changed)
@@ -251,6 +260,8 @@ export default class SyncManager<
    * @param collection Collection to add
    * @param options Options for the collection. The object needs at least a `name` property.
    * @param options.name Unique name of the collection
+   * @throws {Error} Will throw an error if the collection is already registered under another
+   * name or in another sync manager that hasn't been disposed
    */
   public addCollection<
     CollectionItem extends ItemType = ItemType,
@@ -259,6 +270,14 @@ export default class SyncManager<
     options: SyncOptions<CollectionOptions>,
   ) {
     if (this.isDisposed) throw new Error('SyncManager is disposed')
+
+    // A second active registration would treat the other one's pulled data as local changes
+    // and push and pull it back and forth forever.
+    const registration = registrations.get(collection)
+    if (registration && (registration.syncManager !== this || registration.name !== options.name)) {
+      const owner = registration.syncManager === this ? 'this' : 'another'
+      throw new Error(`The collection is already registered as '${registration.name}' in ${owner} SyncManager. A collection can only be synced by one registration at a time. Call removeCollection('${registration.name}') or dispose() on that SyncManager before adding the collection again.`)
+    }
 
     // detach listeners of a previous registration under the same name,
     // otherwise every re-registration would add another set of listeners
@@ -326,6 +345,7 @@ export default class SyncManager<
     collection.on('added', onAdded)
     collection.on('changed', onChanged)
     collection.on('removed', onRemoved)
+    registrations.set(collection, { syncManager: this, name: options.name })
 
     const syncListeners = {
       added: onAdded,
