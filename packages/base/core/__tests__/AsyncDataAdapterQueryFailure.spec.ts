@@ -69,10 +69,6 @@ const createCollection = (storage: FlakyStorageAdapter, onError: (error: Error) 
   return new Collection<TestItem>('items', dataAdapter)
 }
 
-const flush = () => new Promise<void>((resolve) => {
-  setTimeout(resolve, 20)
-})
-
 describe('AsyncDataAdapter query failures', () => {
   it('recovers from a transient failure without ever publishing an error', async () => {
     const storage = new FlakyStorageAdapter(1)
@@ -88,7 +84,11 @@ describe('AsyncDataAdapter query failures', () => {
       },
     })
     await collection.insert({ id: 'a', name: 'first' })
-    await flush()
+    // Wait for the outcome, not for a fixed time: the retries are timer hops, and a fixed
+    // wall-clock wait loses the race whenever the event loop stalls (GC, a loaded CI machine).
+    await vi.waitFor(() => {
+      expect(seen).toEqual([1])
+    })
 
     expect(onError).not.toHaveBeenCalled()
     expect(await collection.find({}, { async: true }).fetch()).toHaveLength(1)
@@ -108,9 +108,10 @@ describe('AsyncDataAdapter query failures', () => {
 
     const cursor = collection.find({ name: 'nope' })
     const stop = cursor.observeChanges({ addedBefore: () => {} })
-    await flush()
+    await vi.waitFor(() => {
+      expect(onError).toHaveBeenCalled()
+    })
 
-    expect(onError).toHaveBeenCalled()
     const reported = onError.mock.calls[0][0] as QueryError
     expect(reported).toBeInstanceOf(QueryError)
     expect(reported.collectionName).toBe('items')
