@@ -106,3 +106,43 @@ waste.
 
 Raise it if your users move between views quickly. Lower it, or set it to `0`,
 if holding the data costs more than fetching it again.
+
+## Methods
+
+### `isFetching(collectionName, selector?)`
+
+Returns `true` while a fetch from the remote source is running for the
+collection — the first fetch of a selector as well as a re-fetch. Pass a
+selector to ask about that selector only.
+
+This is a different question from
+[`Cursor#isLoading()`](/reference/core/cursor/), which reports whether a query
+has delivered its first result. A re-fetch keeps showing the previous result, so
+the cursor stays out of its loading state while `isFetching` is `true`. Use
+`isLoading()` for a spinner in place of the data and `isFetching` for a refresh
+indicator next to it. The method is not reactive itself;
+[`AutoFetchCollection#isFetching()`](/reference/core/autofetchcollection/) is
+the reactive form.
+
+### `onFetchStateChange(collectionName, callback)`
+
+Calls `callback` with the selector whenever a fetch of the collection starts or
+settles. Read `isFetching` inside it for the new state. Returns a function that
+unsubscribes.
+
+### `refetch(collectionName, selector?)`
+
+Fetches selectors of the collection again, the way the callback handed to
+`registerRemoteChange` does for every collection at once. Without a selector,
+every selector of the collection is fetched. Only selectors whose items the
+adapter currently holds are fetched — those that are observed or still waiting
+for their purge — and any other selector is ignored, because nothing would ever
+purge what it fetched.
+
+The returned promise resolves once the fetched items are stored. A failed fetch
+does not reject it. The failure goes to `onError`, and the collection emits
+`query.error` for the queries on that selector.
+
+```js
+await dataAdapter.refetch('posts', { authorId: 'user1' })
+```

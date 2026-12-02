@@ -136,6 +136,11 @@ export default class AutoFetchDataAdapter implements DataAdapter {
   // per-collection: selectorKey -> the first fetch for a newly observed selector, resolving to
   // whether it succeeded. A query is not answered before it settles.
   private firstFetches: Map<string, Map<string, Promise<boolean>>> = new Map()
+  // per-collection: selectorKey -> number of fetches of that selector currently in flight
+  private runningFetches: Map<string, Map<string, number>> = new Map()
+  // Kept apart from the per-collection state above: whoever subscribes unsubscribes, and a
+  // collection that is disposed and created again keeps its listeners.
+  private fetchStateListeners: Map<string, Set<(selector: Selector<BaseItem>) => void>> = new Map()
 
   /**
    * Creates an `AutoFetchDataAdapter` and, if `registerRemoteChange` is given, calls it once to
@@ -169,16 +174,34 @@ export default class AutoFetchDataAdapter implements DataAdapter {
     }
   }
 
+  // ===== Fetch state bookkeeping =====
+
+  private publishFetchState(collectionName: string, selector: Selector<BaseItem>) {
+    const listeners = this.fetchStateListeners.get(collectionName)
+    if (!listeners) return
+    for (const callback of listeners) {
+      try {
+        callback(selector)
+      } catch (error) {
+        this.onError(error as Error)
+      }
+    }
+  }
+
+  private trackFetch(collectionName: string, selector: Selector<BaseItem>, delta: 1 | -1) {
+    const running = this.runningFetches.get(collectionName)
+    if (!running) return
+    const key = selectorId(selector)
+    const count = (running.get(key) ?? 0) + delta
+    if (count > 0) running.set(key, count)
+    else running.delete(key)
+    this.publishFetchState(collectionName, selector)
+  }
+
   // ===== Auto-fetch mechanics =====
 
   private async forceRefetchAll() {
-    const tasks: Promise<boolean>[] = []
-    for (const [collectionName, observers] of this.activeObservers) {
-      for (const { selector, count } of observers.values()) {
-        if (count > 0) tasks.push(this.fetchAndIngest(collectionName, selector))
-      }
-    }
-    await Promise.all(tasks)
+    await Promise.all([...this.activeObservers.keys()].map(name => this.refetch(name)))
   }
 
   private async fetchAndIngest<T extends BaseItem<I>, I = any>(
@@ -187,6 +210,7 @@ export default class AutoFetchDataAdapter implements DataAdapter {
   ) {
     // mark queries covering this selector as active (for UX spinners)
     this.publishForSelector(collectionName, selector, 'active', null)
+    this.trackFetch(collectionName, selector as Selector<BaseItem>, 1)
 
     try {
       const items = await this.fetchQueryItems(collectionName, selector) as T[] | undefined
@@ -217,6 +241,8 @@ export default class AutoFetchDataAdapter implements DataAdapter {
       this.publishForSelector(collectionName, selector, 'error', error as Error)
       this.onError(error as Error)
       return false
+    } finally {
+      this.trackFetch(collectionName, selector as Selector<BaseItem>, -1)
     }
   }
 
@@ -583,6 +609,69 @@ export default class AutoFetchDataAdapter implements DataAdapter {
     if (toReplace.length > 0) await storage.replace(toReplace)
   }
 
+  // ===== Fetch state and manual refetch =====
+
+  /**
+   * Checks whether a fetch from the remote source is currently running for a collection — the
+   * first fetch of a selector as well as a re-fetch. This is not the same question as
+   * `Cursor#isLoading()`, which only reports whether a query has delivered its first result and
+   * stays `false` while a re-fetch runs.
+   * @param collectionName - The name of the collection.
+   * @param [selector] - Only report fetches of this selector. Omit to report any fetch of the
+   * collection.
+   * @returns `true` while such a fetch is running.
+   */
+  public isFetching(collectionName: string, selector?: Selector<BaseItem>) {
+    const running = this.runningFetches.get(collectionName)
+    if (!running) return false
+    if (selector === undefined) return running.size > 0
+    return running.has(selectorId(selector))
+  }
+
+  /**
+   * Subscribes to the fetches of a collection. The callback is called with the fetched selector
+   * whenever a fetch starts and whenever it settles; read `isFetching` in it for the new state.
+   * @param collectionName - The name of the collection.
+   * @param callback - Called with the selector whose fetch started or settled.
+   * @returns A function that unsubscribes.
+   */
+  public onFetchStateChange(
+    collectionName: string,
+    callback: (selector: Selector<BaseItem>) => void,
+  ) {
+    const listeners = this.fetchStateListeners.get(collectionName) ?? new Set()
+    this.fetchStateListeners.set(collectionName, listeners)
+    listeners.add(callback)
+    return () => {
+      listeners.delete(callback)
+      if (listeners.size === 0) this.fetchStateListeners.delete(collectionName)
+    }
+  }
+
+  /**
+   * Fetches selectors of a collection from the remote source again, like the callback handed to
+   * `registerRemoteChange` does for every collection. Only selectors whose items the adapter
+   * currently holds are fetched — those that are observed or still waiting for their purge. A
+   * selector the adapter does not hold is ignored, because nothing would ever purge its items.
+   *
+   * A failed fetch does not reject: it is reported through `onError`, and the queries on the
+   * selector are published as failed, which the collection emits as `query.error`.
+   * @param collectionName - The name of the collection.
+   * @param [selector] - Only fetch this selector. Omit to fetch every selector of the collection.
+   * @returns A promise that resolves once the fetched items have been stored.
+   */
+  public async refetch(collectionName: string, selector?: Selector<BaseItem>) {
+    const observers = this.activeObservers.get(collectionName)
+    if (!observers) return
+    const key = selector === undefined ? undefined : selectorId(selector)
+    const tasks: Promise<boolean>[] = []
+    for (const [observedKey, observed] of observers) {
+      if (key !== undefined && observedKey !== key) continue
+      if (observed.count > 0) tasks.push(this.fetchAndIngest(collectionName, observed.selector))
+    }
+    await Promise.all(tasks)
+  }
+
   public createCollectionBackend<T extends BaseItem<I>, I = any, E extends BaseItem = T, U = E>(
     collection: Collection<T, I, E, U>,
     indices: string[],
@@ -597,6 +686,7 @@ export default class AutoFetchDataAdapter implements DataAdapter {
     this.idRefCounts.set(collection.name, new Map())
     this.autoloadIds.set(collection.name, new Set())
     this.firstFetches.set(collection.name, new Map())
+    this.runningFetches.set(collection.name, new Map())
 
     const ready = this.setupStorage(collection.name, indices)
     this.storageAdapterReady.set(collection.name, ready)
@@ -772,6 +862,7 @@ export default class AutoFetchDataAdapter implements DataAdapter {
         this.idRefCounts.delete(collection.name)
         this.autoloadIds.delete(collection.name)
         this.firstFetches.delete(collection.name)
+        this.runningFetches.delete(collection.name)
       },
 
       isReady: async () => {
