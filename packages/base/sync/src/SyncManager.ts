@@ -9,7 +9,9 @@ import type {
 import { DefaultDataAdapter, Collection, randomId } from '@signaldb/core'
 import debounce from './utils/debounce'
 import PromiseQueue from './utils/PromiseQueue'
+import createSignal from './utils/createSignal'
 import sync from './sync'
+import type { SyncCoordinator } from './createSyncCoordinator'
 import type { Change, LoadResponse, Snapshot, SyncOperation } from './types'
 
 type SyncOptions<T extends Record<string, any>> = {
@@ -62,6 +64,7 @@ interface Options<
 
   autostart?: boolean,
   debounceTime?: number,
+  coordinator?: SyncCoordinator,
 }
 
 /**
@@ -116,6 +119,12 @@ export default class SyncManager<
   protected instanceId = randomId()
   protected id: string
   protected debouncedFlush: () => void
+  protected isLeading: ReturnType<typeof createSignal<boolean>>
+  protected hasFollowed = false
+  protected leaveElection?: () => void
+  protected leaderObservers: (() => void)[] = []
+  protected pendingRequests = new Set<(operation?: SyncOperation) => void>()
+  protected listeningCollections = new Set<string>()
 
   /**
    * @param options Collection options
@@ -131,11 +140,19 @@ export default class SyncManager<
    * @param [options.onError] Function to handle errors that occur async during syncing.
    * @param [options.autostart] Whether to automatically start syncing new collections.
    * @param [options.debounceTime] The time in milliseconds to debounce push operations.
+   * @param [options.coordinator] Coordinates the sync managers of several instances working on the
+   * same data, created with `createSyncCoordinator`. Only the elected instance pulls, pushes and
+   * listens for remote changes; every instance records its own changes. Requires a `dataAdapter`
+   * that all instances share.
+   * @throws {Error} Will throw an error if `coordinator` is passed without a `dataAdapter`
    */
   constructor(options: Options<CollectionOptions, ItemType, IdType>) {
     this.options = {
       autostart: true,
       ...options,
+    }
+    if (this.options.coordinator && !this.options.dataAdapter) {
+      throw new Error('A SyncManager with a coordinator needs a dataAdapter that all instances share. Without it, every instance keeps its pending changes to itself, and the changes of the instances that are not elected to sync are never pushed.')
     }
     this.id = this.options.id || 'default-sync-manager'
     const { reactivity } = this.options
@@ -169,6 +186,211 @@ export default class SyncManager<
     this.syncOperations.setMaxListeners(1000)
 
     this.debouncedFlush = debounce(this.flushScheduledPushes, this.options.debounceTime ?? 100)
+
+    const { coordinator } = this.options
+    this.isLeading = createSignal(reactivity, !coordinator)
+    if (coordinator) {
+      this.leaveElection = coordinator.elect(isLeader => this.setLeading(isLeader))
+    }
+  }
+
+  /**
+   * Checks whether this sync manager is the one that pulls, pushes and listens for remote
+   * changes. Without a `coordinator`, it always is.
+   * ⚡️ this function is reactive!
+   * @returns True if this sync manager leads, false if the sync manager of another instance does.
+   */
+  public isLeader() {
+    return this.isLeading.get()
+  }
+
+  /**
+   * Applies the result of the election.
+   * @param isLeader Whether this sync manager leads now.
+   */
+  protected setLeading(isLeader: boolean) {
+    if (this.isDisposed || this.isLeading.peek() === isLeader) {
+      if (!isLeader) this.hasFollowed = true
+      return
+    }
+    this.isLeading.set(isLeader)
+    if (!isLeader) {
+      this.hasFollowed = true
+      void this.stopLeading()
+      return
+    }
+    void this.startLeadingAndReport()
+  }
+
+  /**
+   * Starts leading and reports a failure to `onError` for every collection.
+   */
+  protected async startLeadingAndReport() {
+    try {
+      await this.startLeading()
+    } catch (error) {
+      for (const { options } of this.collections.values()) {
+        this.options.onError?.(options, error as Error)
+      }
+    }
+  }
+
+  /**
+   * Takes over pulling, pushing and listening for remote changes after this sync manager was
+   * elected, including the changes the other instances recorded and the syncs they requested.
+   */
+  protected async startLeading() {
+    const isTakeover = this.hasFollowed
+    await this.isReady()
+    if (this.isDisposed || !this.isLeading.peek()) return
+
+    // a sync manager that led before and was closed left its syncs behind as active
+    await this.syncOperations.updateMany({
+      status: 'active',
+      instanceId: { $ne: this.instanceId },
+    }, {
+      $set: {
+        status: 'error',
+        end: Date.now(),
+        error: 'The sync manager running this sync was closed',
+      },
+    })
+    await this.syncOperations.removeMany({
+      status: { $in: ['fulfilled', 'failed'] },
+      end: { $lt: Date.now() - 60_000 },
+    })
+    if (this.isDisposed || !this.isLeading.peek()) return
+
+    const changesCursor = this.changes.find({}, { fields: { collectionName: 1 } })
+    const requestsCursor = this.syncOperations.find({ status: 'requested' })
+    this.leaderObservers.push(
+      changesCursor.observeChanges({
+        added: ({ collectionName }) => {
+          const collectionParameters = this.collections.get(collectionName)
+          if (!collectionParameters || collectionParameters.syncPaused) return
+          this.schedulePush(collectionName)
+        },
+      }),
+      requestsCursor.observeChanges({
+        added: (request) => {
+          void this.fulfillSyncRequest(request)
+        },
+      }),
+    )
+
+    await Promise.all(Array.from(this.collections, async ([name, { syncPaused }]) => {
+      if (syncPaused) return
+      await this.listenForRemoteChanges(name)
+      if (!isTakeover) return
+      // catch up on what may have changed while no instance was listening
+      try {
+        await this.sync(name)
+      } catch {
+        // `sync` reported the error to `onError` already
+      }
+    }))
+  }
+
+  /**
+   * Gives up pulling, pushing and listening for remote changes after another instance was elected.
+   */
+  protected async stopLeading() {
+    for (const stop of this.leaderObservers.splice(0)) stop()
+    this.listeningCollections.clear()
+    await Promise.all(Array.from(this.collections, async ([name, parameters]) => {
+      if (!parameters.cleanupFunction) return
+      this.collections.set(name, { ...parameters, cleanupFunction: undefined })
+      await parameters.cleanupFunction()
+    }))
+  }
+
+  /**
+   * Runs a sync that the sync manager of another instance requested and reports its outcome back.
+   * @param request The sync operation describing the request.
+   */
+  protected async fulfillSyncRequest(request: SyncOperation) {
+    if (request.status !== 'requested') return
+    let error: Error | undefined
+    try {
+      await this.sync(request.collectionName, { onlyWithChanges: request.onlyWithChanges })
+    } catch (syncError) {
+      error = syncError as Error
+    }
+    if (this.isDisposed) return
+    await this.syncOperations.updateOne({ id: request.id, status: 'requested' }, {
+      $set: error
+        ? { status: 'failed', end: Date.now(), error: error.message }
+        : { status: 'fulfilled', end: Date.now() },
+    })
+  }
+
+  /**
+   * Asks the leading sync manager to sync a collection and waits until it did.
+   * @param name Name of the collection
+   * @param isOnlyWithChanges Whether to sync only if there are changes
+   */
+  protected async requestSync(name: string, isOnlyWithChanges?: boolean) {
+    const requestId = await this.syncOperations.insert({
+      start: Date.now(),
+      collectionName: name,
+      instanceId: this.instanceId,
+      status: 'requested',
+      ...(isOnlyWithChanges && { onlyWithChanges: true }),
+    })
+    const outcome = await new Promise<SyncOperation | undefined>((resolve) => {
+      let isSettled = false
+      const observer = { stop: () => { /* replaced once observing */ } }
+      const settle = (operation?: SyncOperation) => {
+        if (isSettled) return
+        isSettled = true
+        this.pendingRequests.delete(settle)
+        resolve(operation)
+      }
+      const onUpdate = (operation: SyncOperation) => {
+        if (operation.status !== 'fulfilled' && operation.status !== 'failed') return
+        settle(operation)
+        observer.stop()
+      }
+      this.pendingRequests.add(settle)
+      observer.stop = this.syncOperations.find({ id: requestId }).observeChanges({
+        added: onUpdate,
+        changed: onUpdate,
+      })
+      if (isSettled) observer.stop()
+    })
+    if (!outcome || this.isDisposed) throw new Error('SyncManager is disposed')
+    await this.syncOperations.removeOne({ id: requestId })
+    if (outcome.status === 'failed') throw new Error(outcome.error)
+  }
+
+  /**
+   * Starts listening for remote changes of a collection through `registerRemoteChange`.
+   * @param name Name of the collection
+   */
+  protected async listenForRemoteChanges(name: string) {
+    const { registerRemoteChange } = this.options
+    if (!registerRemoteChange || this.listeningCollections.has(name)) return
+    this.listeningCollections.add(name)
+    let cleanupFunction: CleanupFunction
+    try {
+      cleanupFunction = await registerRemoteChange(
+        this.getCollectionProperties(name).options,
+        async (data) => {
+          if (this.isDisposed || !this.isLeading.peek()) return
+          await (data == null ? this.sync(name) : this.syncWithReceivedData(name, data))
+        },
+      )
+    } catch (error) {
+      this.listeningCollections.delete(name)
+      throw error
+    }
+    const collectionParameters = this.collections.get(name)
+    if (!collectionParameters || collectionParameters.syncPaused || !this.isLeading.peek()) {
+      this.listeningCollections.delete(name)
+      await cleanupFunction?.()
+      return
+    }
+    this.collections.set(name, { ...collectionParameters, cleanupFunction })
   }
 
   protected getSyncQueue(name: string) {
@@ -217,6 +439,9 @@ export default class SyncManager<
    */
   public async dispose() {
     this.isDisposed = true
+    this.leaveElection?.()
+    for (const stop of this.leaderObservers.splice(0)) stop()
+    for (const settle of this.pendingRequests) settle()
     // detach the listeners from the user provided collections before disposing the
     // internal collections. Otherwise the listeners would stay attached and reference
     // the disposed internal collections of this sync manager forever.
@@ -307,6 +532,7 @@ export default class SyncManager<
      * @param change The change to persist
      */
     const persistChange = async (change: Omit<Change, 'id'>) => {
+      const releaseHold = this.options.coordinator?.hold()
       try {
         await this.changes.insert(change)
         if (this.getCollectionProperties(options.name).syncPaused) return
@@ -314,6 +540,8 @@ export default class SyncManager<
       } catch (error) {
         if (!this.options.onError) return
         this.options.onError(this.getCollectionProperties(options.name).options, error as Error)
+      } finally {
+        releaseHold?.()
       }
     }
 
@@ -414,6 +642,7 @@ export default class SyncManager<
   }
 
   protected schedulePush(name: string) {
+    if (!this.isLeading.peek()) return
     this.scheduledPushes.add(name)
     this.debouncedFlush()
   }
@@ -436,67 +665,75 @@ export default class SyncManager<
     const collectionParameters = this.getCollectionProperties(name)
     if (!collectionParameters.syncPaused) return // already started
 
+    this.collections.set(name, { ...collectionParameters, syncPaused: false })
+    // only the leading sync manager pushes and listens for remote changes
+    if (!this.isLeading.peek()) return
+
     this.schedulePush(name) // push changes that were made while paused
+    try {
+      await this.listenForRemoteChanges(name)
+    } catch (error) {
+      const current = this.collections.get(name)
+      if (current) this.collections.set(name, { ...current, syncPaused: true })
+      throw error
+    }
+  }
 
-    const cleanupFunction = this.options.registerRemoteChange
-      ? await this.options.registerRemoteChange(
-        collectionParameters.options,
-        async (data) => {
-          if (this.isDisposed) return
+  /**
+   * Syncs a collection with data that `registerRemoteChange` passed instead of pulling.
+   * @param name Name of the collection
+   * @param data The data received
+   */
+  protected async syncWithReceivedData(name: string, data: LoadResponse<ItemType>) {
+    await this.getSyncQueue(name).add(async () => {
+      const syncTime = Date.now()
+      const syncId = await this.syncOperations.insert({
+        start: syncTime,
+        collectionName: name,
+        instanceId: this.instanceId,
+        status: 'active',
+      })
+      try {
+        await this.syncWithData(name, data)
+        if (this.isDisposed) return
+        await this.removeFinishedSyncOperations(name, syncId, syncTime)
 
-          if (data == null) {
-            // if no data is provided, we will sync the collection with the remote source
-            await this.sync(name)
-          } else {
-            // if data is provided, we will sync the collection with the provided data
-            await this.getSyncQueue(name).add(async () => {
-              const syncTime = Date.now()
-              const syncId = await this.syncOperations.insert({
-                start: syncTime,
-                collectionName: name,
-                instanceId: this.instanceId,
-                status: 'active',
-              })
-              try {
-                await this.syncWithData(name, data)
-                if (this.isDisposed) return
-                // clean up old sync operations
-                await this.syncOperations.removeMany({
-                  id: { $ne: syncId },
-                  collectionName: name,
-                  $or: [
-                    { end: { $lte: syncTime } },
-                    { status: 'active' },
-                  ],
-                })
+        // update sync operation status to done after everthing was finished
+        await this.syncOperations.updateOne({ id: syncId }, {
+          $set: { status: 'done', end: Date.now() },
+        })
+      } catch (error) {
+        const syncError = error as Error
+        if (this.options.onError) {
+          this.options.onError(this.getCollectionProperties(name).options, syncError)
+        }
+        await this.syncOperations.updateOne({ id: syncId }, {
+          $set: {
+            status: 'error',
+            end: Date.now(),
+            error: syncError.stack || syncError.message,
+          },
+        })
+        throw error
+      }
+    })
+  }
 
-                // update sync operation status to done after everthing was finished
-                await this.syncOperations.updateOne({ id: syncId }, {
-                  $set: { status: 'done', end: Date.now() },
-                })
-              } catch (error) {
-                const syncError = error as Error
-                if (this.options.onError) {
-                  this.options.onError(this.getCollectionProperties(name).options, syncError)
-                }
-                await this.syncOperations.updateOne({ id: syncId }, {
-                  $set: {
-                    status: 'error',
-                    end: Date.now(),
-                    error: syncError.stack || syncError.message,
-                  },
-                })
-                throw error
-              }
-            })
-          }
-        },
-      )
-      : undefined
-    this.collections.set(name, {
-      ...collectionParameters,
-      syncPaused: false,
-      cleanupFunction,
+  /**
+   * Removes the sync operations of a collection that a finished sync replaces. Requests of other
+   * instances are left to the instance that made them.
+   * @param name Name of the collection
+   * @param syncId The id of the finished sync operation, which is kept
+   * @param syncTime The time the finished sync started
+   */
+  protected async removeFinishedSyncOperations(name: string, syncId: string, syncTime: number) {
+    await this.syncOperations.removeMany({
+      id: { $ne: syncId },
+      collectionName: name,
+      $or: [
+        { end: { $lte: syncTime }, status: { $in: ['done', 'error'] } },
+        { status: 'active' },
+      ],
     })
   }
 
@@ -519,6 +756,7 @@ export default class SyncManager<
   public async pauseSync(name: string) {
     const collectionParameters = this.getCollectionProperties(name)
     if (collectionParameters.syncPaused) return // already paused
+    this.listeningCollections.delete(name)
     if (collectionParameters.cleanupFunction) await collectionParameters.cleanupFunction()
     this.collections.set(name, {
       ...collectionParameters,
@@ -595,6 +833,10 @@ export default class SyncManager<
     await this.isReady()
     const { options: collectionOptions, readyPromise } = this.getCollectionProperties(name)
     await readyPromise
+    if (!this.isLeading.peek()) {
+      await this.requestSync(name, options.onlyWithChanges)
+      return
+    }
 
     const hasActiveSyncs = await this.syncOperations.find({
       collectionName: name,
@@ -665,15 +907,7 @@ export default class SyncManager<
       return
     }
 
-    // clean up old sync operations
-    await this.syncOperations.removeMany({
-      id: { $ne: syncId },
-      collectionName: name,
-      $or: [
-        { end: { $lte: syncTime } },
-        { status: 'active' },
-      ],
-    })
+    await this.removeFinishedSyncOperations(name, syncId, syncTime)
 
     // update sync operation status to done after everthing was finished
     await this.syncOperations.updateOne({ id: syncId }, {
@@ -778,6 +1012,7 @@ export default class SyncManager<
           await fn()
         })
       },
+      exclusive: this.options.coordinator?.exclusive,
     })
 
     if (this.isDisposed) return
@@ -806,9 +1041,44 @@ export default class SyncManager<
       setTimeout(resolve, 0)
     })
 
-    const hasChanges = await this.changes.find({
-      collectionName: name,
-    }, { reactive: false, async: true }).count() > 0
+    const exclusive = this.options.coordinator?.exclusive
+      ?? (<T>(callback: () => Promise<T>) => callback())
+    // other instances must not record changes between checking for them and applying the snapshot
+    const hasChanges = await exclusive(async () => {
+      const hasPendingChanges = await this.changes.find({
+        collectionName: name,
+      }, { reactive: false, async: true }).count() > 0
+      if (hasPendingChanges) return true
+
+      // if there are no unsynced changes apply the last snapshot
+      // to make sure that collection and snapshot are in sync
+
+      // find all items that are not in the snapshot
+      const nonExistingItemIds = await collection.find({
+        id: { $nin: snapshot.map(item => item.id) },
+      } as Selector<any>, {
+        reactive: false,
+        async: true,
+      }).map(item => item.id) as IdType[]
+
+      await collection.batch(async () => {
+        // update all items that are in the snapshot
+        await Promise.all(snapshot.map(async (item) => {
+          // add multiple remote changes as we don't know if the item will be updated or inserted during replace
+          this.addRemoteChanges(name, item.id, 'insert', 'update')
+
+          // replace the item
+          await collection.replaceOne({ id: item.id } as Selector<any>, item, { upsert: true })
+        }))
+
+        // remove all items that are not in the snapshot
+        await Promise.all(nonExistingItemIds.map(async (id) => {
+          this.addRemoteChanges(name, id, 'remove')
+          await collection.removeOne({ id } as Selector<any>)
+        }))
+      })
+      return false
+    })
 
     if (hasChanges) {
       // check if there are unsynced changes to push
@@ -817,35 +1087,6 @@ export default class SyncManager<
         force: true,
         onlyWithChanges: true,
       })
-      return
     }
-
-    // if there are no unsynced changes apply the last snapshot
-    // to make sure that collection and snapshot are in sync
-
-    // find all items that are not in the snapshot
-    const nonExistingItemIds = await collection.find({
-      id: { $nin: snapshot.map(item => item.id) },
-    } as Selector<any>, {
-      reactive: false,
-      async: true,
-    }).map(item => item.id) as IdType[]
-
-    await collection.batch(async () => {
-      // update all items that are in the snapshot
-      await Promise.all(snapshot.map(async (item) => {
-        // add multiple remote changes as we don't know if the item will be updated or inserted during replace
-        this.addRemoteChanges(name, item.id, 'insert', 'update')
-
-        // replace the item
-        await collection.replaceOne({ id: item.id } as Selector<any>, item, { upsert: true })
-      }))
-
-      // remove all items that are not in the snapshot
-      await Promise.all(nonExistingItemIds.map(async (id) => {
-        this.addRemoteChanges(name, id, 'remove')
-        await collection.removeOne({ id } as Selector<any>)
-      }))
-    })
   }
 }

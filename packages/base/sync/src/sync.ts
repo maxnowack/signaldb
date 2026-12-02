@@ -42,6 +42,7 @@ interface Options<ItemType extends BaseItem<IdType>, IdType> {
   remove: (id: IdType) => Promise<void>,
   batch: (fn: () => Promise<void>) => Promise<void>,
   pendingChanges?: () => Promise<Change<ItemType, IdType>[]>,
+  exclusive?: (fn: () => Promise<void>) => Promise<void>,
 }
 
 /**
@@ -59,6 +60,8 @@ interface Options<ItemType extends BaseItem<IdType>, IdType> {
  * @param options.batch Method to batch multiple operations
  * @param [options.pendingChanges] Method to get the local changes made after the given ones, which
  * stay applied on top of the new data
+ * @param [options.exclusive] Method to run reading the pending changes and applying the new data
+ * without other writers recording changes in between
  * @returns The new snapshot
  */
 export default async function sync<ItemType extends BaseItem<IdType>, IdType>({
@@ -72,6 +75,7 @@ export default async function sync<ItemType extends BaseItem<IdType>, IdType>({
   remove,
   batch,
   pendingChanges,
+  exclusive = fn => fn(),
 }: Options<ItemType, IdType>): Promise<ItemType[]> {
   let newData = data
   let previousSnapshot = lastSnapshot || []
@@ -97,17 +101,19 @@ export default async function sync<ItemType extends BaseItem<IdType>, IdType>({
     }
   }
 
-  // local changes made while this sync was running are not pushed yet and must not be overwritten
-  const pending = pendingChanges ? await pendingChanges() : []
+  await exclusive(async () => {
+    // local changes made while this sync was running are not pushed yet and must not be overwritten
+    const pending = pendingChanges ? await pendingChanges() : []
 
-  // apply the new changes on the collection
-  const newChanges = pending.length > 0
-    ? computeChanges(previousSnapshot, applyChanges(newSnapshot, pending, previousSnapshot))
-    : newData.changes ?? computeChanges(previousSnapshot, newData.items)
-  await batch(async () => {
-    await Promise.all(newChanges.added.map(item => insert(item)))
-    await Promise.all(newChanges.modified.map(item => update(item.id, { $set: item })))
-    await Promise.all(newChanges.removed.map(item => remove(item.id)))
+    // apply the new changes on the collection
+    const newChanges = pending.length > 0
+      ? computeChanges(previousSnapshot, applyChanges(newSnapshot, pending, previousSnapshot))
+      : newData.changes ?? computeChanges(previousSnapshot, newData.items)
+    await batch(async () => {
+      await Promise.all(newChanges.added.map(item => insert(item)))
+      await Promise.all(newChanges.modified.map(item => update(item.id, { $set: item })))
+      await Promise.all(newChanges.removed.map(item => remove(item.id)))
+    })
   })
 
   return newSnapshot

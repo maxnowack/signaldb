@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+* Multi-tab support: a `SyncManager` created with the new `coordinator` option (from `createSyncCoordinator(name)`) syncs once per browser instead of once per tab. Every instance — tab, window or worker — still records its own writes, but only one elected instance pulls, pushes and calls `registerRemoteChange`, so a WebSocket notification causes one pull, not one per open tab. The pending changes, snapshots and sync operations are shared through the `dataAdapter`, which therefore has to be one that all instances share, such as a `WorkerDataAdapter` on a `SharedWorker`; the constructor throws without one. Create the synced collections with `coordinator.wrap(dataAdapter)`: their writes then wait while the elected instance applies pulled data, so pulled data never overwrites a write of another instance, not even for a moment. When the elected instance goes away, another instance takes over, pushes what is pending and pulls once to catch up. Without the option, nothing changes.
+* `isLeader()` tells whether this `SyncManager` is the one that talks to the server. It is reactive, and always `true` without a `coordinator`.
+* `sync()`, `syncAll()` and `pushChanges()` on an instance that is not elected ask the elected instance to sync and resolve once it has, or reject with its error.
+
 ### Fixed
 
 * `addCollection` throws when the collection is already synced under another name or by another `SyncManager` that hasn't been disposed. Both registrations used to treat each other's pulled data as local changes, so `pull` and `push` ran in an endless loop — typically after hot module replacement or a component re-creating its `SyncManager`. If you create a `SyncManager` dynamically, call `dispose()` on the old one (or `removeCollection(name)`) before adding the same collection again.
