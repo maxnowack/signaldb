@@ -160,6 +160,7 @@ export default withMermaid({
           collapsed: false,
           items: [
             { text: 'Angular', link: '/guides/angular/' },
+            { text: 'Electron', link: '/guides/electron/' },
             { text: 'React', link: '/guides/react/' },
             { text: 'React Native', link: '/guides/react-native/' },
             { text: 'Solid', link: '/guides/solid-js/' },
@@ -234,6 +235,7 @@ export default withMermaid({
         {
           text: 'Integrations',
           items: [
+            { text: '@signaldb/electron', link: '/reference/electron/' },
             { text: '@signaldb/react', link: '/reference/react/' },
           ],
         },
