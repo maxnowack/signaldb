@@ -37,7 +37,7 @@ This guide explains what changed in SignalDB v2 and how to migrate your applicat
   - `createPersistenceAdapter` → `createStorageAdapter`.
   - `combinePersistenceAdapters` was removed.
 - The storage adapters shipped with SignalDB changed their configuration and their storage layout. **Data written by v1 is not read by v2** — see [Storage adapters: your existing data](#storage-adapters-your-existing-data).
-- `AutoFetchCollection` was removed. Use `AutoFetchDataAdapter` instead.
+- `AutoFetchCollection` changed its constructor, its `fetchQueryItems` response and its loading state. It is now a `Collection` backed by an `AutoFetchDataAdapter` — see [AutoFetchCollection](#autofetchcollection) below.
 - Persistence events on `Collection` were removed. Each has a different replacement — see [Event Changes](#event-changes).
 - `createMemoryAdapter` and the `memory` option were removed.
 - `Collection#resetData()` was removed without replacement. To reload a collection from storage, dispose it and create it again.
@@ -284,7 +284,7 @@ v2 introduces a `DataAdapter` abstraction to separate collection behavior from s
 - [`DefaultDataAdapter`](/reference/core/defaultdataadapter/): simple, standard choice that works with a `StorageAdapter`.
 - [`AsyncDataAdapter`](/reference/core/asyncdataadapter/): async-first flow with explicit storage setup.
 - [`WorkerDataAdapter` / `WorkerDataAdapterHost`](/reference/core/workerdataadapter/): run data operations in a Web Worker.
-- [`AutoFetchDataAdapter`](/reference/core/autofetchdataadapter/): replacement for `AutoFetchCollection` (if you previously relied on it).
+- [`AutoFetchDataAdapter`](/reference/core/autofetchdataadapter/): fetches query results from a remote source on demand; [`AutoFetchCollection`](/reference/core/autofetchcollection/) is a collection backed by it.
 
 Standard setup with `DefaultDataAdapter` (recommended baseline):
 ```ts
@@ -299,7 +299,40 @@ const Posts = new Collection('posts', dataAdapter, {
 })
 ```
 
-If you previously used `AutoFetchCollection`, migrate to `AutoFetchDataAdapter`. Keep the same `Collection` constructor pattern shown above but swap the adapter class.
+## AutoFetchCollection
+
+`AutoFetchCollection` is now a [`Collection`](/reference/core/collection/)
+backed by an [`AutoFetchDataAdapter`](/reference/core/autofetchdataadapter/),
+which does the fetching, caching and purging. The collection takes its name as
+the first argument, and `fetchQueryItems` resolves to the items themselves.
+
+Before (v1):
+```ts
+const Posts = new AutoFetchCollection({
+  name: 'posts',
+  persistence: myPersistenceAdapter,
+  fetchQueryItems: async selector => ({ items: await api.findPosts(selector) }),
+  purgeDelay: 10_000,
+})
+```
+
+After (v2):
+```ts
+const Posts = new AutoFetchCollection('posts', {
+  storage: myStorageAdapter, // a v2 StorageAdapter, optional
+  fetchQueryItems: selector => api.findPosts(selector),
+  purgeDelay: 10_000,
+})
+```
+
+- `registerQuery(selector)` and `unregisterQuery(selector)` work as before. `registerQuery` also returns a function that releases the registration.
+- `isLoading(selector)` has two replacements, depending on what it was used for. `Posts.find(selector).isLoading()` tells whether a query has delivered its first result. `Posts.isFetching(selector)` tells whether a fetch for it, including a re-fetch, is running.
+- `isLoading()` without a selector maps to `isFetching()`. `Collection#isLoading()` now only covers `{ async: true }` queries and writes.
+- `persistence.error` is replaced by the `onError` option and the collection's `query.error` event.
+- Several collections can share one `AutoFetchDataAdapter` with `new AutoFetchCollection(name, dataAdapter, options?)`. `new Collection(name, dataAdapter)` works as well, without the methods above.
+- An `AutoFetchCollection` cannot be added to a `SyncManager`; `addCollection` throws for it.
+
+See the [`AutoFetchCollection` reference](/reference/core/autofetchcollection/) for the full API.
 
 ## Collection Constructor Changes
 
@@ -417,7 +450,7 @@ migrate the data once.
 - Update all write calls to `await` the new async methods and handle new return values.
 - Replace index providers with `indices: string[]`.
 - Rename persistence APIs to storage (`createStorageAdapter`, `StorageAdapter`), remove `combinePersistenceAdapters`.
-- Replace `AutoFetchCollection` with `AutoFetchDataAdapter`.
+- Update `AutoFetchCollection` as described in [AutoFetchCollection](#autofetchcollection).
 - Switch `await collection.isReady()` to `await collection.ready()` and use reactive `collection.isReady()` where needed.
 - Check any code that used `collection.isLoading()` to wait for the initial load; use `ready()` / `isReady()` or `cursor.isLoading()` instead.
 - Replace persistence events as described in [Event Changes](#event-changes) — `ready()`, `cursor.isLoading()`, awaited writes and the data adapter's `onError` — and consider listening for `query.error`.

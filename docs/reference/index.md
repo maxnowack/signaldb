@@ -32,6 +32,7 @@ SignalDB consists of several packages of which each has indiviudal exports.
 
 * [`Collection`](/reference/core/collection/)
 * [`Cursor`](/reference/core/cursor/)
+* [`AutoFetchCollection`](/reference/core/autofetchcollection/)
 * [`reactiveTransaction`](/reference/core/reactivetransaction/)
 * [`withPlugins`](/reference/core/withplugins/)
 * [`DataAdapter`](/reference/core/dataadapter/)
