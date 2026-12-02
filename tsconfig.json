@@ -40,6 +40,7 @@
       "@signaldb/solid": ["./packages/reactivity-adapters/solid/src/index.ts"],
       "@signaldb/sqlite": ["./packages/storage-adapters/sqlite/src/index.ts"],
       "@signaldb/svelte": ["./packages/reactivity-adapters/svelte/index.svelte.ts"],
+      "@signaldb/search": ["./packages/base/search/src/index.ts"],
       "@signaldb/sync": ["./packages/base/sync/src/index.ts"],
       "@signaldb/usignal": ["./packages/reactivity-adapters/usignal/src/index.ts"],
       "@signaldb/vue": ["./packages/reactivity-adapters/vue/src/index.ts"]

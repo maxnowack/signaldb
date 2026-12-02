@@ -46,6 +46,9 @@ SignalDB consists of several packages of which each has indiviudal exports.
 ### `@signaldb/sync`
 * [`SyncManager`](/reference/sync/)
 
+### `@signaldb/search`
+* [`search`, `createSearchAdapter`](/reference/search/)
+
 ## Integrations
 
 ### `@signaldb/react`
