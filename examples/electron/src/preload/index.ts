@@ -1,4 +1,4 @@
-import { contextBridge, ipcRenderer } from 'electron'
-import { setupSignalDBPreload } from '@signaldb/electron/preload'
+import { ipcRenderer } from 'electron'
+import { setupElectronPreload } from '@signaldb/electron/preload'
 
-setupSignalDBPreload(ipcRenderer, contextBridge)
+setupElectronPreload(ipcRenderer)

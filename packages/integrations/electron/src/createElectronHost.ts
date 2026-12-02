@@ -1,208 +1,130 @@
+import type { StorageAdapter, WorkerDataAdapterHostEndpoint } from '@signaldb/core'
+import { WorkerDataAdapter, WorkerDataAdapterHost } from '@signaldb/core'
 import type {
+  ConnectRequest,
+  IpcMainEventLike,
   IpcMainLike,
-  WebContentsLike,
-  IpcMainInvokeEventLike,
-  LoadPayload,
-  SavePayload,
-  RegisterPayload,
-  UnregisterPayload,
-  CollectionLike,
+  MessageChannelMainLike,
+  MessagePortMainLike,
 } from './types'
-import {
-  SIGNALDB_LOAD,
-  SIGNALDB_SAVE,
-  SIGNALDB_REGISTER,
-  SIGNALDB_UNREGISTER,
-  SIGNALDB_CHANGE,
-} from './types'
+import { CONNECT_CHANNEL, DEFAULT_ID, PORT_CHANNEL } from './types'
+
+export interface ElectronHostOptions {
+  /**
+  Electron's `ipcMain`, on which renderers ask for a connection.
+   */
+  ipcMain: IpcMainLike,
+  /**
+  Electron's `MessageChannelMain`; every connection gets a channel of its own.
+   */
+  MessageChannelMain: MessageChannelMainLike,
+  /**
+  Returns the storage adapter that holds a collection's items, by collection name.
+   */
+  storage: (name: string) => StorageAdapter<any, any>,
+  /**
+   * Identifies this host; must match the `id` of `createElectronDataAdapter` in the renderer
+   * (default: `'signaldb-electron'`). Only needed when an app runs more than one host.
+   */
+  id?: string,
+  /**
+   * Called with errors that cannot be answered to a renderer as a failed request. Defaults to
+   * `console.error`.
+   */
+  onError?: (error: Error) => void,
+  /**
+  Receives a log line for every message the host handles.
+   */
+  log?: (message: string, ...args: any[]) => void,
+}
+
+export interface ElectronHost {
+  /**
+   * The data adapter for collections in the main process itself. They share their data with
+   * every renderer: a write on either side reaches the live queries of all others.
+   */
+  dataAdapter: WorkerDataAdapter,
+  /**
+   * Stops accepting connections, disconnects every renderer and closes their ports. Collections
+   * still using `dataAdapter` should be disposed before.
+   * @returns A promise resolving once every connection has been released.
+   */
+  dispose(): Promise<void>,
+}
 
 /**
- * Sets up SignalDB IPC handlers in the Electron main process.
- * @param ipcMain - Electron's ipcMain (or compatible)
- * @returns Object with addCollection() and dispose() methods
+ * Wraps a `MessagePortMain` into the endpoint shape the host and the adapter expect.
+ * @param port - The port to wrap.
+ * @returns The endpoint.
  */
-export function setupSignalDBMain(
-  ipcMain: IpcMainLike,
-): { addCollection(collection: CollectionLike, options: { name: string }): void, dispose(): void } {
-  const collections: Record<string, CollectionLike> = {}
-  const subscribers = new Map<string, Set<WebContentsLike>>()
-  const cleanups = new Map<string, () => void>()
-
-  /**
-   * @param collectionName - The name of the collection to retrieve
-   * @returns The collection instance
-   */
-  function getCollection(collectionName: string): CollectionLike {
-    const collection = collections[collectionName]
-    if (!collection) {
-      throw new Error(
-        `@signaldb/electron: unknown collection "${collectionName}"`,
-      )
-    }
-    return collection
+function toEndpoint(port: MessagePortMainLike) {
+  return {
+    addEventListener: (type: 'message', listener: (event: MessageEvent) => void) => {
+      port.on(type, listener)
+    },
+    removeEventListener: (type: 'message', listener: (event: MessageEvent) => void) => {
+      port.off(type, listener)
+    },
+    postMessage: (message: unknown) => {
+      port.postMessage(message)
+    },
+    terminate: () => {
+      port.close()
+    },
   }
+}
 
-  /**
-   * @param collectionName - The name of the collection
-   * @returns The set of subscribers for the collection
-   */
-  function getSubscribers(
-    collectionName: string,
-  ): Set<WebContentsLike> {
-    let set = subscribers.get(collectionName)
-    if (!set) {
-      set = new Set()
-      subscribers.set(collectionName, set)
+/**
+ * Runs the SignalDB data layer in the Electron main process. The main process owns the storage;
+ * every renderer that calls `createElectronDataAdapter` gets a `MessagePort` of its own to it,
+ * and the main process uses the same data through `dataAdapter`.
+ * @param options - Configuration of the host.
+ * @returns The data adapter for the main process and a function to dispose the host.
+ */
+export default function createElectronHost(options: ElectronHostOptions): ElectronHost {
+  const id = options.id ?? DEFAULT_ID
+  const host = new WorkerDataAdapterHost(null, {
+    id,
+    storage: options.storage,
+    onError: options.onError,
+    log: options.log,
+  })
+  const connections = new Map<MessagePortMainLike, () => Promise<void>>()
+
+  const connect = (port: MessagePortMainLike) => {
+    const endpoint: WorkerDataAdapterHostEndpoint = toEndpoint(port)
+    const disconnect = host.connect(endpoint)
+    const release = async () => {
+      if (!connections.has(port)) return
+      connections.delete(port)
+      port.close()
+      await disconnect()
     }
-    return set
-  }
-
-  /**
-   * @param collectionName - The name of the collection to notify
-   */
-  function notifySubscribers(collectionName: string) {
-    const subs = subscribers.get(collectionName)
-    if (!subs) return
-    const collection = collections[collectionName]
-    if (!collection) return
-    const data = { items: collection.find().fetch() }
-    for (const webContents of subs) {
-      if (!webContents.isDestroyed()) {
-        webContents.send(
-          SIGNALDB_CHANGE,
-          { collectionName, data },
-        )
-      }
-    }
-  }
-
-  /**
-   * @param collectionName - The name of the collection
-   */
-  function setupListeners(collectionName: string) {
-    if (cleanups.has(collectionName)) return
-    const collection = getCollection(collectionName)
-
-    const onAdded = () => notifySubscribers(collectionName)
-    const onChanged = () => notifySubscribers(collectionName)
-    const onRemoved = () => notifySubscribers(collectionName)
-
-    collection.on('added', onAdded)
-    collection.on('changed', onChanged)
-    collection.on('removed', onRemoved)
-
-    cleanups.set(collectionName, () => {
-      collection.off('added', onAdded)
-      collection.off('changed', onChanged)
-      collection.off('removed', onRemoved)
+    connections.set(port, release)
+    port.on('close', () => {
+      void release()
     })
+    port.start()
   }
 
-  /**
-   * @param collectionName - The name of the collection
-   */
-  function teardownListeners(collectionName: string) {
-    const cleanup = cleanups.get(collectionName)
-    if (cleanup) {
-      cleanup()
-      cleanups.delete(collectionName)
-    }
+  const onConnect = (event: IpcMainEventLike, request: ConnectRequest) => {
+    if (request?.id !== id) return
+    const { port1, port2 } = new options.MessageChannelMain()
+    connect(port1)
+    event.sender.postMessage(PORT_CHANNEL, { id, requestId: request.requestId }, [port2])
   }
+  options.ipcMain.on(CONNECT_CHANNEL, onConnect)
 
-  ipcMain.handle(
-    SIGNALDB_LOAD,
-    async (
-      _event: IpcMainInvokeEventLike,
-      payload: LoadPayload,
-    ) => {
-      const collection = getCollection(payload.collectionName)
-      return { items: collection.find().fetch() }
-    },
-  )
-
-  ipcMain.handle(
-    SIGNALDB_SAVE,
-    async (
-      _event: IpcMainInvokeEventLike,
-      payload: SavePayload<any>,
-    ) => {
-      const collection = getCollection(payload.collectionName)
-      const { changes } = payload
-      collection.batch(() => {
-        for (const item of changes.added) {
-          collection.insert(item)
-        }
-        for (const item of changes.modified) {
-          collection.updateOne(
-            { id: item.id } as any,
-            { $set: item } as any,
-          )
-        }
-        for (const item of changes.removed) {
-          collection.removeOne({ id: item.id } as any)
-        }
-      })
-    },
-  )
-
-  ipcMain.handle(
-    SIGNALDB_REGISTER,
-    async (
-      event: IpcMainInvokeEventLike,
-      payload: RegisterPayload,
-    ) => {
-      const { collectionName } = payload
-      getCollection(collectionName)
-      const subs = getSubscribers(collectionName)
-      const sender = event.sender
-
-      subs.add(sender)
-
-      sender.once('destroyed', () => {
-        subs.delete(sender)
-        if (subs.size === 0) {
-          teardownListeners(collectionName)
-        }
-      })
-
-      setupListeners(collectionName)
-    },
-  )
-
-  ipcMain.handle(
-    SIGNALDB_UNREGISTER,
-    async (
-      event: IpcMainInvokeEventLike,
-      payload: UnregisterPayload,
-    ) => {
-      const { collectionName } = payload
-      getCollection(collectionName)
-      const subs = getSubscribers(collectionName)
-
-      subs.delete(event.sender)
-
-      if (subs.size === 0) {
-        teardownListeners(collectionName)
-      }
-    },
-  )
+  const { port1, port2 } = new options.MessageChannelMain()
+  connect(port1)
+  port2.start()
+  const dataAdapter = new WorkerDataAdapter(toEndpoint(port2), { id, log: options.log })
 
   return {
-    addCollection(collection: CollectionLike, options: { name: string }) {
-      collections[options.name] = collection
-    },
-    dispose() {
-      ipcMain.removeHandler(SIGNALDB_LOAD)
-      ipcMain.removeHandler(SIGNALDB_SAVE)
-      ipcMain.removeHandler(SIGNALDB_REGISTER)
-      ipcMain.removeHandler(SIGNALDB_UNREGISTER)
-
-      for (const [collectionName] of subscribers) {
-        teardownListeners(collectionName)
-      }
-
-      subscribers.clear()
-      cleanups.clear()
+    dataAdapter,
+    async dispose() {
+      options.ipcMain.removeListener(CONNECT_CHANNEL, onConnect)
+      await Promise.all([...connections.values()].map(release => release()))
     },
   }
 }

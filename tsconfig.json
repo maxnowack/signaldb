@@ -19,6 +19,10 @@
       "@signaldb/angular": ["./packages/reactivity-adapters/angular/src/index.ts"],
       "@signaldb/core": ["./packages/base/core/src/index.ts"],
       "@signaldb/devtools": ["./packages/devtools/devtools/src/index.ts"],
+      "@signaldb/electron": ["./packages/integrations/electron/src/index.ts"],
+      "@signaldb/electron/main": ["./packages/integrations/electron/src/main.ts"],
+      "@signaldb/electron/preload": ["./packages/integrations/electron/src/preload.ts"],
+      "@signaldb/electron/renderer": ["./packages/integrations/electron/src/renderer.ts"],
       "@signaldb/fs": ["./packages/storage-adapters/fs/src/index.ts"],
       "@signaldb/generic-fs": ["./packages/storage-adapters/generic-fs/src/index.ts"],
       "@signaldb/indexeddb": ["./packages/storage-adapters/indexeddb/src/index.ts"],
@@ -43,6 +47,7 @@
   },
   "exclude": [
     "**/node_modules",
-    "**/dist"
+    "**/dist",
+    "examples/electron"
   ]
 }

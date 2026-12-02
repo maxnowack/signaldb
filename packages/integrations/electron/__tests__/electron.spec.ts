@@ -1,640 +1,396 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import type { Changeset } from '@signaldb/core'
-import type {
-  IpcRendererLike,
-  ContextBridgeLike,
-  WebContentsLike,
-  ChangePayload,
-  SignalDBBridge,
-  CollectionLike,
-} from '../src/types'
+import { MessageChannel } from 'node:worker_threads'
+import type { MessagePort as NodeMessagePort } from 'node:worker_threads'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { Collection, createReactivityAdapter } from '@signaldb/core'
+import type { StorageAdapter } from '@signaldb/core'
 import {
-  SIGNALDB_LOAD,
-  SIGNALDB_SAVE,
-  SIGNALDB_REGISTER,
-  SIGNALDB_UNREGISTER,
-  SIGNALDB_CHANGE,
-} from '../src/types'
-import { setupSignalDBMain } from '../src/main'
-import { setupSignalDBPreload } from '../src/preload'
-import { createElectronAdapter } from '../src/renderer'
+  createElectronDataAdapter,
+  createElectronHost,
+  setupElectronPreload,
+} from '../src'
+import type {
+  ConnectRequest,
+  IpcMainEventLike,
+  IpcMainLike,
+  IpcRendererLike,
+  MessagePortMainLike,
+} from '../src'
 
-type Handler = (event: any, ...arguments_: any[]) => any
+interface Todo {
+  id: string,
+  text: string,
+}
 
 /**
- * @returns A mock ipcMain with accessible handlers map
+ * Stands in for Electron's `MessagePortMain` and, once transferred, for the DOM `MessagePort` the
+ * renderer receives — both are backed by a real Node `MessagePort`, so every message is
+ * structurally cloned and delivered asynchronously, as it is in Electron.
  */
-function createMockIpcMain() {
-  const handlers = new Map<string, Handler>()
-  return {
-    handlers,
-    handle(channel: string, listener: Handler) {
-      handlers.set(channel, listener)
-    },
-    removeHandler(channel: string) {
-      handlers.delete(channel)
-    },
+class FakePort implements MessagePortMainLike {
+  private nodeListeners = new Map<(event: MessageEvent) => void, (event: Event) => void>()
+  public isClosed = false
+
+  /**
+   * @param port - The Node port backing this one.
+   */
+  constructor(private port: NodeMessagePort) {}
+
+  /**
+   * @param event - `'message'` or `'close'`.
+   * @param listener - The listener.
+   * @returns This port.
+   */
+  on(event: 'message' | 'close', listener: (event: MessageEvent) => void) {
+    if (event === 'message') this.addEventListener(event, listener)
+    else this.port.on('close', listener)
+    return this
+  }
+
+  /**
+   * @param event - `'message'` or `'close'`.
+   * @param listener - The listener.
+   * @returns This port.
+   */
+  off(event: 'message' | 'close', listener: (event: MessageEvent) => void) {
+    if (event === 'message') this.removeEventListener(event, listener)
+    else this.port.off('close', listener)
+    return this
+  }
+
+  /**
+   * @param type - Always `'message'`.
+   * @param listener - The listener.
+   */
+  addEventListener(type: 'message', listener: (event: MessageEvent) => void) {
+    const nodeListener = (event: Event) => listener(event as MessageEvent)
+    this.nodeListeners.set(listener, nodeListener)
+    this.port.addEventListener(type, nodeListener)
+  }
+
+  /**
+   * @param type - Always `'message'`.
+   * @param listener - The listener.
+   */
+  removeEventListener(type: 'message', listener: (event: MessageEvent) => void) {
+    const nodeListener = this.nodeListeners.get(listener)
+    if (nodeListener) this.port.removeEventListener(type, nodeListener)
+  }
+
+  /**
+   * @param message - The message to send.
+   */
+  postMessage(message: unknown) {
+    this.port.postMessage(message)
+  }
+
+  /**
+   * Starts delivering messages.
+   */
+  start() {
+    this.port.start()
+  }
+
+  /**
+   * Closes the port.
+   */
+  close() {
+    this.isClosed = true
+    this.port.close()
   }
 }
 
 /**
- * @returns A mock WebContents with test helpers
+ * Stands in for Electron's `MessageChannelMain`.
  */
-function createMockWebContents(): WebContentsLike & {
-  _destroyed: boolean,
-  _destroyCallbacks: Array<() => void>,
-  _sent: Array<{ channel: string, arguments: any[] }>,
-  destroy(): void,
-} {
-  const wc: WebContentsLike & {
-    _destroyed: boolean,
-    _destroyCallbacks: Array<() => void>,
-    _sent: Array<{ channel: string, arguments: any[] }>,
-    destroy(): void,
-  } = {
-    _destroyed: false,
-    _destroyCallbacks: [],
-    _sent: [],
-    send(channel: string, ...arguments_: any[]) {
-      wc._sent.push({ channel, arguments: arguments_ })
-    },
-    isDestroyed() {
-      return wc._destroyed
-    },
-    once(event: 'destroyed', listener: () => void) {
-      wc._destroyCallbacks.push(listener)
-    },
-    destroy() {
-      wc._destroyed = true
-      for (const callback of wc._destroyCallbacks) callback()
-      wc._destroyCallbacks = []
-    },
-  }
-  return wc
-}
+class FakeMessageChannelMain {
+  static created: FakeMessageChannelMain[] = []
+  port1: FakePort
+  port2: FakePort
 
-type Listener = (...arguments_: any[]) => void
+  /**
+   * Creates both ends of the channel.
+   */
+  constructor() {
+    const channel = new MessageChannel()
+    this.port1 = new FakePort(channel.port1)
+    this.port2 = new FakePort(channel.port2)
+    FakeMessageChannelMain.created.push(this)
+  }
+}
 
 /**
- * @param items - Initial items in the collection
- * @returns A mock Collection with test helpers
+ * Creates the window of a renderer, with `ipcMain` and `ipcRenderer` connected to each other the
+ * way Electron connects them.
+ * @returns The fakes.
  */
-function createMockCollection(
-  items: any[] = [{ id: '1', name: 'test' }],
-): CollectionLike & {
-  _items: any[],
-  _listeners: Map<string, Listener[]>,
-} {
-  const _items = [...items]
-  const _listeners = new Map<string, Listener[]>()
+function createElectronFakes() {
+  const windowTarget = new EventTarget()
+  vi.stubGlobal('addEventListener', windowTarget.addEventListener.bind(windowTarget))
+  vi.stubGlobal('removeEventListener', windowTarget.removeEventListener.bind(windowTarget))
+  vi.stubGlobal('postMessage', (message: unknown, targetOrigin: string, transfer: unknown[] = []) => {
+    queueMicrotask(() => {
+      const event = new Event('message')
+      Object.assign(event, { data: message, ports: transfer })
+      windowTarget.dispatchEvent(event)
+    })
+  })
 
-  return {
-    _items,
-    _listeners,
-    find() {
-      return {
-        fetch: () => [..._items],
-      }
-    },
-    insert: vi.fn((item: any) => {
-      _items.push(item)
-      return item.id
-    }),
-    updateOne: vi.fn((selector: any, modifier: any) => {
-      const index = _items.findIndex(
-        (i: any) => i.id === selector.id,
-      )
-      if (index !== -1) {
-        Object.assign(_items[index], modifier.$set)
-      }
-    }),
-    removeOne: vi.fn((selector: any) => {
-      const index = _items.findIndex(
-        (i: any) => i.id === selector.id,
-      )
-      if (index !== -1) _items.splice(index, 1)
-    }),
-    batch(callback: () => void) {
-      callback()
-    },
-    on(event: string, listener: Listener) {
-      const array = _listeners.get(event) || []
-      array.push(listener)
-      _listeners.set(event, array)
-    },
-    off(event: string, listener: Listener) {
-      const array = _listeners.get(event) || []
-      _listeners.set(event, array.filter(l => l !== listener))
+  type MainListener = (event: IpcMainEventLike, request: ConnectRequest) => void
+  type RendererListener = (
+    event: { ports: readonly MessagePort[] },
+    request: ConnectRequest,
+  ) => void
+  const mainListeners = new Map<string, Set<MainListener>>()
+  const rendererListeners = new Map<string, Set<RendererListener>>()
+  const sender: IpcMainEventLike['sender'] = {
+    postMessage: (channel, message, transfer) => {
+      queueMicrotask(() => {
+        const listeners = rendererListeners.get(channel) ?? []
+        for (const listener of listeners) {
+          listener({ ports: transfer as unknown as MessagePort[] }, message as ConnectRequest)
+        }
+      })
     },
   }
+
+  const ipcMain: IpcMainLike = {
+    on: (channel, listener) => {
+      if (!mainListeners.has(channel)) mainListeners.set(channel, new Set())
+      mainListeners.get(channel)?.add(listener)
+    },
+    removeListener: (channel, listener) => {
+      mainListeners.get(channel)?.delete(listener)
+    },
+  }
+  const ipcRenderer: IpcRendererLike = {
+    send: (channel, request) => {
+      queueMicrotask(() => {
+        const listeners = mainListeners.get(channel) ?? []
+        for (const listener of listeners) listener({ sender }, request)
+      })
+    },
+    on: (channel, listener) => {
+      if (!rendererListeners.has(channel)) rendererListeners.set(channel, new Set())
+      rendererListeners.get(channel)?.add(listener)
+    },
+  }
+
+  return { ipcMain, ipcRenderer, mainListeners }
 }
 
-describe('setupSignalDBMain', () => {
-  let ipcMain: ReturnType<typeof createMockIpcMain>
-  let collection: ReturnType<typeof createMockCollection>
+/**
+ * Creates an in-memory storage adapter.
+ * @param initialItems - The items to start with.
+ * @returns The storage adapter and the items it holds.
+ */
+function memoryStorage(initialItems: Todo[] = []) {
+  const items = new Map(initialItems.map(item => [item.id, item]))
+  const storage: StorageAdapter<Todo, string> = {
+    setup: async () => {},
+    teardown: async () => {},
+    readAll: async () => items.values().toArray(),
+    readIds: async ids => ids.flatMap((id) => {
+      const item = items.get(id)
+      return item ? [item] : []
+    }),
+    createIndex: async () => {},
+    dropIndex: async () => {},
+    readIndex: async () => new Map(),
+    insert: async (newItems) => {
+      for (const item of newItems) items.set(item.id, item)
+    },
+    replace: async (newItems) => {
+      for (const item of newItems) items.set(item.id, item)
+    },
+    remove: async (removedItems) => {
+      for (const item of removedItems) items.delete(item.id)
+    },
+    removeAll: async () => {
+      items.clear()
+    },
+  }
+  return { storage, items }
+}
 
-  beforeEach(() => {
-    ipcMain = createMockIpcMain()
-    collection = createMockCollection()
-  })
-
-  it('should register handlers for all channels', () => {
-    const signalDB = setupSignalDBMain(ipcMain)
-    signalDB.addCollection(collection, { name: 'posts' })
-
-    expect(ipcMain.handlers.has(SIGNALDB_LOAD)).toBe(true)
-    expect(ipcMain.handlers.has(SIGNALDB_SAVE)).toBe(true)
-    expect(ipcMain.handlers.has(SIGNALDB_REGISTER)).toBe(true)
-    expect(ipcMain.handlers.has(SIGNALDB_UNREGISTER)).toBe(true)
-  })
-
-  it('should load items from the collection', async () => {
-    const signalDB = setupSignalDBMain(ipcMain)
-    signalDB.addCollection(collection, { name: 'posts' })
-
-    const handler = ipcMain.handlers.get(SIGNALDB_LOAD)
-    const wc = createMockWebContents()
-    const result = await handler?.(
-      { sender: wc },
-      { collectionName: 'posts' },
-    )
-
-    expect(result).toEqual({ items: [{ id: '1', name: 'test' }] })
-  })
-
-  it('should apply changeset to collection on save', async () => {
-    const signalDB = setupSignalDBMain(ipcMain)
-    signalDB.addCollection(collection, { name: 'posts' })
-
-    const handler = ipcMain.handlers.get(SIGNALDB_SAVE)
-    const wc = createMockWebContents()
-    const changes: Changeset<any> = {
-      added: [{ id: '2', name: 'new' }],
-      modified: [{ id: '1', name: 'updated' }],
-      removed: [],
-    }
-    await handler?.(
-      { sender: wc },
-      { collectionName: 'posts', items: [], changes },
-    )
-
-    expect(collection.insert).toHaveBeenCalledWith(
-      { id: '2', name: 'new' },
-    )
-    expect(collection.updateOne).toHaveBeenCalledWith(
-      { id: '1' },
-      { $set: { id: '1', name: 'updated' } },
-    )
-  })
-
-  it('should remove items from collection on save', async () => {
-    const signalDB = setupSignalDBMain(ipcMain)
-    signalDB.addCollection(collection, { name: 'posts' })
-
-    const handler = ipcMain.handlers.get(SIGNALDB_SAVE)
-    const wc = createMockWebContents()
-    const changes: Changeset<any> = {
-      added: [],
-      modified: [],
-      removed: [{ id: '1', name: 'test' }],
-    }
-    await handler?.(
-      { sender: wc },
-      { collectionName: 'posts', items: [], changes },
-    )
-
-    expect(collection.removeOne).toHaveBeenCalledWith({ id: '1' })
-  })
-
-  it('should throw on unknown collection name', async () => {
-    const signalDB = setupSignalDBMain(ipcMain)
-    signalDB.addCollection(collection, { name: 'posts' })
-
-    const handler = ipcMain.handlers.get(SIGNALDB_LOAD)
-    const wc = createMockWebContents()
-    await expect(
-      handler?.({ sender: wc }, { collectionName: 'unknown' }),
-    ).rejects.toThrow(
-      '@signaldb/electron: unknown collection "unknown"',
-    )
-  })
-
-  it('should notify subscribers when collection data changes', async () => {
-    const signalDB = setupSignalDBMain(ipcMain)
-    signalDB.addCollection(collection, { name: 'posts' })
-
-    const wc = createMockWebContents()
-    const registerHandler = ipcMain.handlers.get(SIGNALDB_REGISTER)
-    await registerHandler?.(
-      { sender: wc },
-      { collectionName: 'posts' },
-    )
-
-    expect(collection._listeners.get('added')?.length).toBe(1)
-    expect(collection._listeners.get('changed')?.length).toBe(1)
-    expect(collection._listeners.get('removed')?.length).toBe(1)
-
-    const addedListeners = collection._listeners.get('added') ?? []
-    addedListeners[0]({ id: '2', name: 'new' })
-
-    expect(wc._sent).toHaveLength(1)
-    expect(wc._sent[0].channel).toBe(SIGNALDB_CHANGE)
-    expect(wc._sent[0].arguments[0].collectionName).toBe('posts')
-    expect(wc._sent[0].arguments[0].data.items).toEqual(
-      [{ id: '1', name: 'test' }],
-    )
-  })
-
-  it('should fan out changes to multiple windows', async () => {
-    const signalDB = setupSignalDBMain(ipcMain)
-    signalDB.addCollection(collection, { name: 'posts' })
-
-    const wc1 = createMockWebContents()
-    const wc2 = createMockWebContents()
-    const registerHandler = ipcMain.handlers.get(SIGNALDB_REGISTER)
-    await registerHandler?.(
-      { sender: wc1 },
-      { collectionName: 'posts' },
-    )
-    await registerHandler?.(
-      { sender: wc2 },
-      { collectionName: 'posts' },
-    )
-
-    expect(collection._listeners.get('added')?.length).toBe(1)
-
-    const addedListeners = collection._listeners.get('added') ?? []
-    addedListeners[0]({ id: '2' })
-
-    expect(wc1._sent).toHaveLength(1)
-    expect(wc2._sent).toHaveLength(1)
-  })
-
-  it('should auto-cleanup destroyed WebContents and remove listeners', async () => {
-    const signalDB = setupSignalDBMain(ipcMain)
-    signalDB.addCollection(collection, { name: 'posts' })
-
-    const wc = createMockWebContents()
-    const registerHandler = ipcMain.handlers.get(SIGNALDB_REGISTER)
-    await registerHandler?.(
-      { sender: wc },
-      { collectionName: 'posts' },
-    )
-
-    expect(collection._listeners.get('added')?.length).toBe(1)
-
-    wc.destroy()
-
-    expect(collection._listeners.get('added')?.length).toBe(0)
-  })
-
-  it('should not send to destroyed WebContents', async () => {
-    const signalDB = setupSignalDBMain(ipcMain)
-    signalDB.addCollection(collection, { name: 'posts' })
-
-    const wc1 = createMockWebContents()
-    const wc2 = createMockWebContents()
-    const registerHandler = ipcMain.handlers.get(SIGNALDB_REGISTER)
-    await registerHandler?.(
-      { sender: wc1 },
-      { collectionName: 'posts' },
-    )
-    await registerHandler?.(
-      { sender: wc2 },
-      { collectionName: 'posts' },
-    )
-
-    wc1._destroyed = true
-
-    const addedListeners = collection._listeners.get('added') ?? []
-    addedListeners[0]({ id: '2' })
-
-    expect(wc1._sent).toHaveLength(0)
-    expect(wc2._sent).toHaveLength(1)
-  })
-
-  it('should remove listeners when last subscriber leaves via unregister', async () => {
-    const signalDB = setupSignalDBMain(ipcMain)
-    signalDB.addCollection(collection, { name: 'posts' })
-
-    const wc = createMockWebContents()
-    const registerHandler = ipcMain.handlers.get(SIGNALDB_REGISTER)
-    const unregisterHandler = ipcMain.handlers.get(
-      SIGNALDB_UNREGISTER,
-    )
-
-    await registerHandler?.(
-      { sender: wc },
-      { collectionName: 'posts' },
-    )
-    expect(collection._listeners.get('added')?.length).toBe(1)
-
-    await unregisterHandler?.(
-      { sender: wc },
-      { collectionName: 'posts' },
-    )
-    expect(collection._listeners.get('added')?.length).toBe(0)
-  })
-
-  it('should re-attach listeners after all subscribers leave and new one arrives', async () => {
-    const signalDB = setupSignalDBMain(ipcMain)
-    signalDB.addCollection(collection, { name: 'posts' })
-
-    const wc1 = createMockWebContents()
-    const registerHandler = ipcMain.handlers.get(SIGNALDB_REGISTER)
-    const unregisterHandler = ipcMain.handlers.get(
-      SIGNALDB_UNREGISTER,
-    )
-
-    await registerHandler?.(
-      { sender: wc1 },
-      { collectionName: 'posts' },
-    )
-    await unregisterHandler?.(
-      { sender: wc1 },
-      { collectionName: 'posts' },
-    )
-
-    expect(collection._listeners.get('added')?.length).toBe(0)
-
-    const wc2 = createMockWebContents()
-    await registerHandler?.(
-      { sender: wc2 },
-      { collectionName: 'posts' },
-    )
-
-    expect(collection._listeners.get('added')?.length).toBe(1)
-  })
-
-  it('should clean up everything on dispose', async () => {
-    const result = setupSignalDBMain(ipcMain)
-    result.addCollection(collection, { name: 'posts' })
-
-    const wc = createMockWebContents()
-    const registerHandler = ipcMain.handlers.get(SIGNALDB_REGISTER)
-    await registerHandler?.(
-      { sender: wc },
-      { collectionName: 'posts' },
-    )
-
-    result.dispose()
-
-    expect(ipcMain.handlers.size).toBe(0)
-    expect(collection._listeners.get('added')?.length).toBe(0)
-  })
-
-  it('should allow direct collection access in main process', () => {
-    const signalDB = setupSignalDBMain(ipcMain)
-    signalDB.addCollection(collection, { name: 'posts' })
-
-    const items = collection.find().fetch()
-    expect(items).toEqual([{ id: '1', name: 'test' }])
-
-    collection.insert({ id: '2', name: 'direct' })
-    expect(collection.find().fetch()).toContainEqual(
-      { id: '2', name: 'direct' },
-    )
-  })
+const scope: { disposers?: (() => void)[] } = {}
+const reactivity = createReactivityAdapter({
+  create: () => ({ depend: () => {}, notify: () => {} }),
+  isInScope: () => scope.disposers !== undefined,
+  onDispose: (dispose) => {
+    scope.disposers?.push(dispose)
+  },
 })
 
-describe('setupSignalDBPreload', () => {
-  it('should expose signaldb bridge on contextBridge', () => {
-    const listeners = new Map<string, ((...arguments_: any[]) => void)[]>()
-    const ipcRenderer: IpcRendererLike = {
-      invoke: vi.fn(async () => {}),
-      on(
-        channel: string,
-        listener: (...arguments_: any[]) => void,
-      ) {
-        const array = listeners.get(channel) || []
-        array.push(listener)
-        listeners.set(channel, array)
-      },
-      removeListener(
-        channel: string,
-        listener: (...arguments_: any[]) => void,
-      ) {
-        const array = listeners.get(channel) || []
-        listeners.set(
-          channel,
-          array.filter(l => l !== listener),
-        )
-      },
-    }
+/**
+ * Reads a live query the way a component does, inside a reactive scope that ends with the read.
+ * @param read - The read.
+ * @returns What the read returned.
+ */
+function inScope<T>(read: () => T): T {
+  const disposers: (() => void)[] = []
+  scope.disposers = disposers
+  try {
+    return read()
+  } finally {
+    scope.disposers = undefined
+    for (const dispose of disposers) dispose()
+  }
+}
 
-    let exposedApi: any
-    const contextBridge: ContextBridgeLike = {
-      exposeInMainWorld(
-        apiKey: string,
-        api: Record<string, any>,
-      ) {
-        exposedApi = { apiKey, api }
-      },
-    }
-
-    setupSignalDBPreload(ipcRenderer, contextBridge)
-
-    expect(exposedApi.apiKey).toBe('signaldb')
-    expect(exposedApi.api).toHaveProperty('load')
-    expect(exposedApi.api).toHaveProperty('save')
-    expect(exposedApi.api).toHaveProperty('register')
-    expect(exposedApi.api).toHaveProperty('unregister')
-    expect(exposedApi.api).toHaveProperty('onChange')
-  })
-
-  it('should invoke correct IPC channels', async () => {
-    const ipcRenderer: IpcRendererLike = {
-      invoke: vi.fn(async () => ({ items: [] })),
-      on: vi.fn(),
-      removeListener: vi.fn(),
-    }
-
-    let bridge: SignalDBBridge | undefined
-    const contextBridge: ContextBridgeLike = {
-      exposeInMainWorld(_apiKey: string, api: any) {
-        bridge = api as SignalDBBridge
-      },
-    }
-
-    setupSignalDBPreload(ipcRenderer, contextBridge)
-
-    await bridge?.load('posts')
-    expect(ipcRenderer.invoke).toHaveBeenCalledWith(
-      SIGNALDB_LOAD,
-      { collectionName: 'posts' },
-    )
-
-    await bridge?.save(
-      'posts',
-      [{ id: '1' }],
-      { added: [], modified: [], removed: [] },
-    )
-    expect(ipcRenderer.invoke).toHaveBeenCalledWith(
-      SIGNALDB_SAVE,
-      {
-        collectionName: 'posts',
-        items: [{ id: '1' }],
-        changes: { added: [], modified: [], removed: [] },
-      },
-    )
-
-    await bridge?.register('posts')
-    expect(ipcRenderer.invoke).toHaveBeenCalledWith(
-      SIGNALDB_REGISTER,
-      { collectionName: 'posts' },
-    )
-
-    await bridge?.unregister('posts')
-    expect(ipcRenderer.invoke).toHaveBeenCalledWith(
-      SIGNALDB_UNREGISTER,
-      { collectionName: 'posts' },
-    )
-  })
-
-  it('should handle onChange with cleanup', () => {
-    const listeners: Array<{
-      channel: string,
-      listener: (...arguments_: any[]) => void,
-    }> = []
-    const ipcRenderer: IpcRendererLike = {
-      invoke: vi.fn(async () => {}),
-      on(
-        channel: string,
-        listener: (...arguments_: any[]) => void,
-      ) {
-        listeners.push({ channel, listener })
-      },
-      removeListener: vi.fn(),
-    }
-
-    let bridge: SignalDBBridge | undefined
-    const contextBridge: ContextBridgeLike = {
-      exposeInMainWorld(_apiKey: string, api: any) {
-        bridge = api as SignalDBBridge
-      },
-    }
-
-    setupSignalDBPreload(ipcRenderer, contextBridge)
-
-    const callback = vi.fn()
-    const cleanup = bridge?.onChange(callback)
-
-    expect(listeners).toHaveLength(1)
-    expect(listeners[0].channel).toBe(SIGNALDB_CHANGE)
-
-    const payload: ChangePayload<any> = {
-      collectionName: 'posts',
-      data: { items: [] },
-    }
-    listeners[0].listener({}, payload)
-    expect(callback).toHaveBeenCalledWith(payload)
-
-    cleanup?.()
-    expect(ipcRenderer.removeListener).toHaveBeenCalledWith(
-      SIGNALDB_CHANGE,
-      expect.any(Function),
-    )
-  })
-})
-
-describe('createElectronAdapter', () => {
-  let mockBridge: SignalDBBridge
-  let onChangeCallbacks: Array<
-    (payload: ChangePayload<any>) => void
-  >
+describe('@signaldb/electron', () => {
+  const cleanups: (() => void | Promise<void>)[] = []
 
   beforeEach(() => {
-    onChangeCallbacks = []
-    mockBridge = {
-      load: vi.fn(async () => (
-        { items: [{ id: '1', name: 'test' }] }
-      )),
-      save: vi.fn(async () => {}),
-      register: vi.fn(async () => {}),
-      unregister: vi.fn(async () => {}),
-      onChange: vi.fn(
-        (callback: (payload: ChangePayload<any>) => void) => {
-          onChangeCallbacks.push(callback)
-          return () => {
-            const index = onChangeCallbacks.indexOf(callback)
-            if (index !== -1) onChangeCallbacks.splice(index, 1)
-          }
-        },
-      ),
+    FakeMessageChannelMain.created = []
+  })
+
+  afterEach(async () => {
+    for (const cleanup of cleanups.splice(0).toReversed()) await cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  const observe = (collection: Collection<Todo>) => {
+    const cursor = collection.find({}, { sort: { id: 1 } })
+    cleanups.push(cursor.observeChanges({ added: () => {}, changed: () => {}, removed: () => {} }))
+    return async (expected: string[]) => {
+      await vi.waitFor(() => {
+        expect(inScope(() => cursor.fetch()).map(item => item.text)).toEqual(expected)
+      }, { timeout: 2000, interval: 5 })
     }
-    ;(globalThis as any).signaldb = mockBridge
-  })
+  }
 
-  it('should delegate load to bridge', async () => {
-    const adapter = createElectronAdapter('posts')
-    const result = await adapter.load()
-
-    expect(mockBridge.load).toHaveBeenCalledWith('posts')
-    expect(result).toEqual(
-      { items: [{ id: '1', name: 'test' }] },
-    )
-  })
-
-  it('should delegate save to bridge', async () => {
-    const adapter = createElectronAdapter('posts')
-    const items = [{ id: '1', name: 'updated' }]
-    const changes = {
-      added: [] as typeof items,
-      modified: [] as typeof items,
-      removed: [] as typeof items,
+  const setup = (initialItems: Todo[] = []) => {
+    const fakes = createElectronFakes()
+    const { storage, items } = memoryStorage(initialItems)
+    setupElectronPreload(fakes.ipcRenderer)
+    const host = createElectronHost({
+      ipcMain: fakes.ipcMain,
+      MessageChannelMain: FakeMessageChannelMain,
+      storage: () => storage,
+    })
+    const mainTodos = new Collection<Todo>('todos', host.dataAdapter, { reactivity })
+    const rendererTodos = new Collection<Todo>('todos', createElectronDataAdapter(), { reactivity })
+    const disposeCollections = async () => {
+      await Promise.allSettled([mainTodos.dispose(), rendererTodos.dispose()])
     }
-    await adapter.save(items, changes)
+    cleanups.push(() => host.dispose(), disposeCollections)
+    return { ...fakes, host, items, mainTodos, rendererTodos, disposeCollections }
+  }
 
-    expect(mockBridge.save).toHaveBeenCalledWith(
-      'posts',
-      items,
-      changes,
-    )
+  it('shares one data layer between the main process and a window', async () => {
+    const { mainTodos, rendererTodos, items } = setup([{ id: '1', text: 'stored' }])
+    const inMain = observe(mainTodos)
+    const inRenderer = observe(rendererTodos)
+    await inMain(['stored'])
+    await inRenderer(['stored'])
+
+    await rendererTodos.insert({ id: '2', text: 'from the window' })
+    await inMain(['stored', 'from the window'])
+
+    await mainTodos.updateOne({ id: '1' }, { $set: { text: 'changed in main' } })
+    await inRenderer(['changed in main', 'from the window'])
+
+    await rendererTodos.removeOne({ id: '2' })
+    await inMain(['changed in main'])
+    expect(items.values().toArray()).toEqual([{ id: '1', text: 'changed in main' }])
   })
 
-  it('should register onChange and filter by collectionName', async () => {
-    const adapter = createElectronAdapter('posts')
-    const onChange = vi.fn()
-    await adapter.register(onChange)
+  it('rejects a write the main process refuses', async () => {
+    const { rendererTodos } = setup([{ id: '1', text: 'stored' }])
+    await expect(rendererTodos.insert({ id: '1', text: 'duplicate' }))
+      .rejects.toThrow('Item with id 1 already exists')
+  })
 
-    expect(mockBridge.onChange).toHaveBeenCalled()
-    expect(mockBridge.register).toHaveBeenCalledWith('posts')
+  it('releases the connection of a window that goes away', async () => {
+    const { mainTodos, rendererTodos } = setup()
+    await rendererTodos.ready()
+    const rendererChannel = FakeMessageChannelMain.created[1]
+    await rendererTodos.dispose()
+    await vi.waitFor(() => expect(rendererChannel?.port1.isClosed).toBe(true))
 
-    onChangeCallbacks[0]({
-      collectionName: 'posts',
-      data: { items: [{ id: '2' }] },
+    const inMain = observe(mainTodos)
+    await mainTodos.insert({ id: '1', text: 'still working' })
+    await inMain(['still working'])
+  })
+
+  it('stops accepting windows once disposed', async () => {
+    const { host, mainListeners, rendererTodos, disposeCollections } = setup()
+    await rendererTodos.ready()
+    await disposeCollections()
+    await host.dispose()
+    expect(mainListeners.get('signaldb:connect')?.size).toBe(0)
+    expect(FakeMessageChannelMain.created.every(channel => channel.port1.isClosed)).toBe(true)
+  })
+
+  it('connects only to the host with the same id', async () => {
+    const fakes = createElectronFakes()
+    setupElectronPreload(fakes.ipcRenderer)
+    const { storage } = memoryStorage([{ id: '1', text: 'second host' }])
+    const first = createElectronHost({
+      ipcMain: fakes.ipcMain,
+      MessageChannelMain: FakeMessageChannelMain,
+      storage: () => memoryStorage().storage,
     })
-    expect(onChange).toHaveBeenCalledWith(
-      { items: [{ id: '2' }] },
-    )
-
-    onChange.mockClear()
-    onChangeCallbacks[0]({
-      collectionName: 'users',
-      data: { items: [] },
+    const second = createElectronHost({
+      ipcMain: fakes.ipcMain,
+      MessageChannelMain: FakeMessageChannelMain,
+      storage: () => storage,
+      id: 'second',
     })
-    expect(onChange).not.toHaveBeenCalled()
+    const todos = new Collection<Todo>('todos', createElectronDataAdapter({ id: 'second' }), { reactivity })
+    cleanups.push(() => first.dispose(), () => second.dispose(), () => todos.dispose())
+    await expect(todos.find({}, { async: true }).fetch())
+      .resolves.toEqual([{ id: '1', text: 'second host' }])
+    // The main process' own adapter of each host plus the one window, connected to `second` only.
+    expect(FakeMessageChannelMain.created).toHaveLength(3)
   })
 
-  it('should clean up on unregister', async () => {
-    const adapter = createElectronAdapter('posts')
-    const onChange = vi.fn()
-    await adapter.register(onChange)
-
-    expect(onChangeCallbacks).toHaveLength(1)
-
-    await adapter.unregister?.()
-
-    expect(onChangeCallbacks).toHaveLength(0)
-    expect(mockBridge.unregister).toHaveBeenCalledWith('posts')
+  it('ignores window messages that are not its port', async () => {
+    const { rendererTodos } = setup()
+    globalThis.postMessage({ type: 'signaldb:port', requestId: 'someone-else' }, '*', [])
+    globalThis.postMessage({ type: 'signaldb:port' }, '*')
+    globalThis.postMessage(null, '*')
+    await expect(rendererTodos.find({}, { async: true }).fetch()).resolves.toEqual([])
   })
 
-  it('should throw if globalThis.signaldb is not available', async () => {
-    ;(globalThis as any).signaldb = undefined
+  it('closes a port that arrives after the adapter was terminated', async () => {
+    const fakes = createElectronFakes()
+    setupElectronPreload(fakes.ipcRenderer)
+    const host = createElectronHost({
+      ipcMain: fakes.ipcMain,
+      MessageChannelMain: FakeMessageChannelMain,
+      storage: () => memoryStorage().storage,
+    })
+    cleanups.push(() => host.dispose())
+    const adapter = createElectronDataAdapter()
+    ;(adapter as unknown as { worker: { terminate: () => void } }).worker.terminate()
+    await vi.waitFor(() => expect(FakeMessageChannelMain.created).toHaveLength(2))
+    await vi.waitFor(() => expect(FakeMessageChannelMain.created[1]?.port2.isClosed).toBe(true))
+  })
 
-    const adapter = createElectronAdapter('posts')
-    await expect(
-      adapter.load(),
-    ).rejects.toThrow('window.signaldb is not available')
+  it('stops delivering messages to a listener that is removed', async () => {
+    const { rendererTodos } = setup()
+    await rendererTodos.ready()
+
+    const adapter = createElectronDataAdapter()
+    const endpoint = (adapter as unknown as {
+      worker: {
+        addEventListener: (type: 'message', listener: (event: MessageEvent) => void) => void,
+        removeEventListener: (type: 'message', listener: (event: MessageEvent) => void) => void,
+      },
+    }).worker
+    const removedBeforePort = vi.fn()
+    endpoint.addEventListener('message', removedBeforePort)
+    endpoint.removeEventListener('message', removedBeforePort)
+    const removedAfterPort = vi.fn()
+    endpoint.addEventListener('message', removedAfterPort)
+    const collection = new Collection<Todo>('todos', adapter, { reactivity })
+    cleanups.push(() => collection.dispose())
+    await collection.ready()
+    endpoint.removeEventListener('message', removedAfterPort)
+    const received = removedAfterPort.mock.calls.length
+    await collection.insert({ id: '1', text: 'after removal' })
+    expect(removedBeforePort).not.toHaveBeenCalled()
+    expect(removedAfterPort.mock.calls.length).toBe(received)
   })
 })

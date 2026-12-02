@@ -227,6 +227,8 @@ export default defineConfig(
       'docs/public',
       'examples/**/_next/**',
       'examples/**/out/**',
+      // A standalone project with its own dependencies (Electron among them), not a workspace
+      'examples/electron/**',
     ],
   },
   { files: ['commitlint.config.js'], languageOptions: { globals: globals.node } },
