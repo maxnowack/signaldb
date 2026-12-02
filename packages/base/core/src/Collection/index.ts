@@ -4,6 +4,7 @@ import type Selector from '../types/Selector'
 import type Modifier from '../types/Modifier'
 import type Signal from '../types/Signal'
 import createSignal from '../utils/createSignal'
+import pluginRegistry from '../utils/pluginRegistry'
 import type DataAdapter from '../DataAdapter'
 import type { CollectionBackend, QueryOptions, WriteResult } from '../DataAdapter'
 import randomId from '../utils/randomId'
@@ -450,6 +451,7 @@ export default class Collection<
     this.isPullingSignal = createSignal(this.options.reactivity, false)
     this.isPushingSignal = createSignal(this.options.reactivity, false)
     this.readySignal = createSignal(this.options.reactivity, false)
+    if (this.options.reactivity) pluginRegistry.reactivity.set(this, this.options.reactivity)
 
     this.backend = dataAdapter.createCollectionBackend<T, I, E, U>(
       this,
@@ -715,6 +717,9 @@ export default class Collection<
    * @returns A promise that resolves when the collection is disposed.
    */
   public async dispose() {
+    const pluginDisposers = pluginRegistry.disposers.get(this) ?? []
+    pluginRegistry.disposers.delete(this)
+    for (const dispose of pluginDisposers) await dispose()
     await this.backend.dispose()
     this.isDisposed = true
     this.removeAllListeners()

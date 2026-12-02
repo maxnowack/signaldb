@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* `withPlugins(collection, ...plugins)` installs collection plugins, which add methods to a collection, so that a package can extend collections without a change to core. It returns the same collection typed with the added methods, also for a collection created with an explicit item type (`new Collection<Post>(…)`). A plugin that would replace an existing member throws, and `Collection#dispose()` disposes the plugins first, while the collection is still usable. To write a plugin, implement the exported `CollectionPlugin` type. Collections without plugins behave as before.
 * `WorkerDataAdapterHost#connect(endpoint)` serves additional `WorkerDataAdapter`s from one host, for instance several tabs on a `SharedWorker` or several windows of an Electron app. All connections share the host's storage: a write through one of them reaches the live queries of every other, and query updates go only to the connections holding that query. The returned function disconnects the endpoint and releases its collections and queries; a collection's storage is set up once and released when its last connection is gone. The constructor now also accepts `null` instead of an endpoint, for a host that is only reached through `connect`. Existing single-endpoint setups behave as before.
 
 ### Fixed
