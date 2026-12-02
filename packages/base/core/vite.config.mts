@@ -20,9 +20,8 @@ export default defineConfig({
       fileName: format => (format === 'es' ? 'index.mjs' : `index.${format}.js`),
       formats: ['es', 'cjs'],
     },
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        inlineDynamicImports: false,
         preserveModules: true,
         format: 'es',
       },

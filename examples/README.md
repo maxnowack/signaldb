@@ -49,7 +49,7 @@ examples/
 
 Required wiring:
 
-- `examples/vite.config.ts`: add `myFramework: resolvePath('my-framework/index.html')` to `build.rollupOptions.input`.
+- `examples/vite.config.ts`: add `myFramework: resolvePath('my-framework/index.html')` to `build.rolldownOptions.input`.
 - `examples/src/examples/registry.ts`: add the new example metadata (slug, title, heading, codeUrl, component).
 
 Example page pattern (React wrapper):

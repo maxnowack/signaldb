@@ -20,7 +20,7 @@ export default defineConfig({
       entry: path.resolve(__dirname, 'src/index.ts'),
       fileName: format => (format === 'es' ? 'index.mjs' : `index.${format}.js`),
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: [
         '@signaldb/core',
         'meteor-ts-tracker',

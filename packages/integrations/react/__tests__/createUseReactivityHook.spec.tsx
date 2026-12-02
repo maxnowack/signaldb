@@ -1,7 +1,7 @@
 /* @vitest-environment happy-dom */
 
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import React, { type FC } from 'react'
+import type { FC } from 'react'
 import { render, act, cleanup } from '@testing-library/react'
 import { createUseReactivityHook } from '../src/index'
 

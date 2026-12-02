@@ -677,6 +677,7 @@ describe('Collection', () => {
         remove: async () => {},
         removeAll: async () => {},
       })
+      // eslint-disable-next-line @typescript-eslint/no-deprecated
       const c = new Collection<{ id: string, name: string }>({ name: 'pcol', persistence })
       await c.ready()
       expect(c.isReady()).toBe(true)
@@ -1353,6 +1354,7 @@ describe('Collection', () => {
     it('correctly transform entities', async () => {
       const col1 = new Collection({
         reactivity: scope.reactivity,
+        // eslint-disable-next-line @typescript-eslint/no-deprecated
         persistence: memoryStorageAdapter(),
       })
 

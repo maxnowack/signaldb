@@ -1,4 +1,5 @@
-import React, { useState } from 'react'
+import type React from 'react'
+import { useState } from 'react'
 import styled, { css } from 'styled-components'
 import colors from '../colorPalette'
 import settingsStore from '../models/settingsStore'
