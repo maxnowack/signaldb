@@ -62,6 +62,20 @@ This holds for every data adapter, including the in-memory default one, where a 
 
 SignalDB uses the [`mingo`](https://www.npmjs.com/package/mingo) library under the hood. It's very similar to MongoDB selectors. Check out their documentation to learn how a selector should look like: https://github.com/kofrasa/mingo
 
+#### Regular expressions and user input
+
+A `$regex` or `RegExp` in a selector is evaluated by the JavaScript regular expression engine, which has no time limit. A pattern like `(a+)+` can backtrack exponentially on an input that almost matches and block the thread evaluating it. Never pass text the user typed, or any other input you do not control, as a pattern. Escape it, so it is matched literally:
+
+```js
+const escapeRegExp = value => value.replace(/[$()*+.?[\\\]^{|}]/g, '\\$&')
+
+const results = Posts.find({
+  title: { $regex: escapeRegExp(searchInput), $options: 'i' },
+})
+```
+
+Where your runtimes support it, [`RegExp.escape()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/escape) does the same.
+
 ### Options
 
 The second parameter you can pass to the `.find()` method are the options. With the options you can control things like sorting, projection, skipping or limiting data.
