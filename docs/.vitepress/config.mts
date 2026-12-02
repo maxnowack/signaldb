@@ -114,6 +114,7 @@ export default withMermaid({
             { text: 'Getting Started', link: '/getting-started/' },
             { text: 'Core Concepts', link: '/core-concepts/' },
             { text: 'Querying Data', link: '/queries/' },
+            { text: 'Full-Text Search', link: '/queries/full-text-search/' },
             { text: 'Data manipulation', link: '/data-manipulation/' },
             { text: 'Data Storage', link: '/data-persistence/' },
             { text: 'Schema Migrations', link: '/data-persistence/migrations/' },
