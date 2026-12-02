@@ -121,6 +121,7 @@ export default withMermaid({
             { text: 'Reactivity', link: '/reactivity/' },
             { text: 'Synchronization', link: '/sync/' },
             { text: 'ORM', link: '/orm/' },
+            { text: 'Relationships', link: '/relationships/' },
             { text: 'Developer Tools', link: '/devtools/' },
             { text: 'Schema Validation', link: '/schema-validation/' },
             { text: 'Upgrade to v2', link: '/upgrade/v2/' },
