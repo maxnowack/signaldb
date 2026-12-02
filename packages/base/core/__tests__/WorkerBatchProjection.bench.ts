@@ -3,8 +3,8 @@ import { Collection, WorkerDataAdapter, WorkerDataAdapterHost } from '../src'
 import memoryStorageAdapter from './helpers/memoryStorageAdapter'
 
 describe('worker imports with an observed projection', () => {
-  for (const size of [1000, 4000]) {
-    test(`${size} records`, async ({ bench }) => {
+  for (const [size, queryCount] of [[1000, 1], [4000, 1], [4000, 10]]) {
+    test(`${size} records, ${queryCount} observed queries`, async ({ bench }) => {
       const items = Array.from({ length: size }, (_, index) => ({
         id: String(index), status: 'open', rank: index,
       }))
@@ -16,8 +16,12 @@ describe('worker imports with an observed projection', () => {
         const collection = new Collection('items', new WorkerDataAdapter(port2, {}))
         try {
           await collection.ready()
-          const cursor = collection.find({ status: 'open' }, { fields: { rank: 1 } })
-          const stop = cursor.observeChanges({})
+          const stops = Array.from({ length: queryCount }, (_, index) => {
+            const selector = queryCount === 1
+              ? { status: 'open' }
+              : { status: 'open', rank: { $gte: index } }
+            return collection.find(selector, { fields: { rank: 1 } }).observeChanges({})
+          })
           try {
             await collection.find({ status: 'open' }, {
               async: true, fields: { rank: 1 },
@@ -26,7 +30,7 @@ describe('worker imports with an observed projection', () => {
               await Promise.all(items.map(item => collection.insert(item)))
             })
           } finally {
-            stop()
+            for (const stop of stops) stop()
           }
         } finally {
           await collection.dispose()
@@ -35,7 +39,7 @@ describe('worker imports with an observed projection', () => {
         }
       }).run({ iterations: 5, time: 0, warmup: false })
       // eslint-disable-next-line no-console -- records synthetic benchmark results for comparison
-      console.info({ records: size, meanMs: result.latency.mean })
+      console.info({ records: size, queries: queryCount, meanMs: result.latency.mean })
     })
   }
 })
