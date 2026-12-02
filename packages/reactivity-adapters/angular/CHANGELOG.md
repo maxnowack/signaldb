@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### BREAKING CHANGES
+
+* Dropped support for Angular 16. `@angular/core` 17 or newer is now required, because the scope check relies on `assertNotInReactiveContext`, which Angular 16 does not have. Angular 16 projects stay on `@signaldb/angular` 2.0.0.
+
+### Added
+
+* The adapter now implements `isInScope`. A query run outside an Angular reactive context (an `effect`, a `computed` or a template) is no longer reactive, so it no longer leaves behind a dependency that nothing ever cleans up, and you no longer have to pass `{ reactive: false }` to it. Read such a query with `{ async: true }`, since a synchronous read outside a reactive context now logs the `Cursor.depend()` warning.
+
 ## [2.0.0] - 2026-10-27
 
 ### Added
