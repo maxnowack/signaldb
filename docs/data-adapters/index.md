@@ -167,15 +167,36 @@ match — every operation of the adapter fails with
 
 [Reference →](/reference/core/workerdataadapter/)
 
-### `AutoFetchDataAdapter`
+### `AutoFetchDataAdapter` and `AutoFetchCollection`
 
 Fetches a query's items from a remote source the first time that query is
 registered, and drops them again when nothing is watching it any more. Right
-for data you want to pull on demand rather than sync in full — the successor to
-v1's `AutoFetchCollection`.
+for data you want to pull on demand rather than sync in full.
+
+For a single collection, [`AutoFetchCollection`](/reference/core/autofetchcollection/)
+is the shortest way there. It creates the adapter itself, and its
+`fetchQueryItems` receives just the selector.
 
 ```js
-import { Collection, AutoFetchDataAdapter } from '@signaldb/core'
+import { AutoFetchCollection } from '@signaldb/core'
+
+const Posts = new AutoFetchCollection('posts', {
+  fetchQueryItems: async (selector) => {
+    const query = encodeURIComponent(JSON.stringify(selector))
+    const response = await fetch(`/api/posts?selector=${query}`)
+    return response.json() // an array of items, each with an `id`
+  },
+})
+```
+
+It also keeps a selector fetched without a cursor (`registerQuery`), reports
+reactively whether a fetch is running (`isFetching`) and fetches again on
+request (`refetch`). When several collections are fetched the same way, create
+the adapter once and hand it to each of them. A plain `Collection` on the
+adapter works as well, without those extra methods.
+
+```js
+import { AutoFetchCollection, AutoFetchDataAdapter } from '@signaldb/core'
 import createIndexedDBAdapter from '@signaldb/indexeddb'
 
 const dataAdapter = new AutoFetchDataAdapter({
@@ -195,7 +216,8 @@ const dataAdapter = new AutoFetchDataAdapter({
   },
 })
 
-const Posts = new Collection('posts', dataAdapter)
+const Posts = new AutoFetchCollection('posts', dataAdapter)
+const Authors = new AutoFetchCollection('authors', dataAdapter)
 ```
 
 * `storage` is the local cache the fetched items are written to and every query
@@ -220,10 +242,17 @@ neutral empty result, and an `{ async: true }` read resolves after the fetched
 items have been stored. The answer then comes from the local cache, which holds
 the fetched items alongside everything stored earlier. If that fetch fails, the
 query settles as failed — see `onError` and the collection's `query.error`
-event. Later fetches of the same selector, triggered by `registerRemoteChange`,
-arrive as ordinary updates.
+event. Later fetches of the same selector, triggered by `registerRemoteChange`
+or `refetch`, arrive as ordinary updates. They leave `isLoading()` at `false`
+and show the previous result until the new one is stored, so use `isFetching()`
+for a refresh indicator.
 
-[Reference →](/reference/core/autofetchdataadapter/)
+Writes to such a collection stay local. Do not add it to a `SyncManager`,
+because the adapter rather than the sync engine decides which items exist. An
+`AutoFetchCollection` is rejected there with an error.
+
+[`AutoFetchCollection` reference →](/reference/core/autofetchcollection/) ·
+[`AutoFetchDataAdapter` reference →](/reference/core/autofetchdataadapter/)
 
 ### Queries on these adapters are asynchronous
 

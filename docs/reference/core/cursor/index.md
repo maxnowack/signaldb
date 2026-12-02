@@ -108,6 +108,11 @@ answered from memory, so it is `false` once the collection is ready. With the
 [auto-fetch](/reference/core/autofetchdataadapter/) adapters there is a real
 window in which it is `true`.
 
+`isLoading()` only covers the first result. A later re-fetch from the remote
+source keeps the previous result on screen and leaves `isLoading()` at `false`;
+[`AutoFetchCollection#isFetching()`](/reference/core/autofetchcollection/#⚡️-isfetching-selector-reactive)
+reports that one.
+
 It is always `false` on an `{ async: true }` cursor, whose `fetch()` awaits the
 real result anyway — see [awaiting the result](/queries/#awaiting-the-result).
 
