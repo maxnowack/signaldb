@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+* Applying a large remote snapshot no longer repeatedly scans and copies all pending remote changes on the main thread. Remote notification bookkeeping now scales with the number of changed records, including with asynchronous and worker adapters. A synthetic 5,000-record async sync benchmark improved from 313 ms to 31 ms (five samples).
+* A later local deletion is no longer silently suppressed after the same ID was previously deleted remotely and recreated locally. Remote deletion markers are now consumed when their notification arrives.
+
 ## [2.0.1] - 2026-12-01
 
 ### Fixed
