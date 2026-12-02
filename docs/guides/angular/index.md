@@ -66,10 +66,10 @@ In this example, we define a `Posts` collection and use the Angular reactivity a
 Let’s now create an Angular component that uses SignalDB to display and manage a list of posts:
 
 ```typescript
-import { Component, effect } from '@angular/core';
+import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { Collection, DefaultDataAdapter } from '@signaldb/core';
-import angularReactivityAdapter from '@signaldb/angular';
+import angularReactivityAdapter, { effect } from '@signaldb/angular';
 
 const Posts = new Collection<{ id: string, title: string, author: string }>('posts', new DefaultDataAdapter(), {
   reactivity: angularReactivityAdapter,
@@ -96,12 +96,8 @@ export class AppComponent {
   }
 
   constructor() {
-    effect((onCleanup) => {
-      const cursor = Posts.find();
-      this.items = cursor.fetch();
-      onCleanup(() => {
-        cursor.cleanup();
-      });
+    effect(() => {
+      this.items = Posts.find().fetch();
     });
   }
 }
@@ -111,7 +107,7 @@ export class AppComponent {
 1. **Collection Setup**: We create a `Posts` collection with `@signaldb/angular` to enable reactivity.
 2. **Component Overview**: The `AppComponent` uses Angular’s `effect()` to automatically update the `items` array whenever the `Posts` collection changes.
 3. **Rendering in Template**: The template renders a list of posts using an `@for` loop, and the `insertPost()` method adds a new post when the "Add Post" button is clicked.
-4. **Effect Hook**: The `effect()` function handles reactivity, ensuring the component stays in sync with changes in the `Posts` collection. The cleanup function removes the cursor when the component is destroyed.
+4. **Effect Hook**: The `effect()` function from `@signaldb/angular` handles reactivity, ensuring the component stays in sync with changes in the `Posts` collection. It takes the same arguments as Angular's own `effect()`, and it also cleans up the query before the effect runs again and when the component is destroyed. A query run in Angular's own `effect()`, in a `computed()` or in a template has to be cleaned up manually with `cursor.cleanup()` (see the [reference](/reference/angular/)).
 
 ## Wrapping Up
 

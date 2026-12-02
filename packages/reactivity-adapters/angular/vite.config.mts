@@ -24,6 +24,7 @@ export default defineConfig({
       external: [
         '@signaldb/core',
         '@angular/core',
+        '@angular/core/primitives/signals',
       ],
       plugins: [
         typescriptPaths({

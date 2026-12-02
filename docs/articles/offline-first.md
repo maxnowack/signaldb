@@ -139,19 +139,17 @@ The database layer is the same in every framework. Only the way query results re
 **Angular** uses Angular Signals through [`@signaldb/angular`](/reference/angular/):
 
 ```ts
-import { effect } from '@angular/core'
 import { Collection } from '@signaldb/core'
-import angularReactivityAdapter from '@signaldb/angular'
+import angularReactivityAdapter, { effect } from '@signaldb/angular'
 
 // dataAdapter is the one set up above
 const todos = new Collection('todos', dataAdapter, {
   reactivity: angularReactivityAdapter,
 })
 
-effect((onCleanup) => {
-  const cursor = todos.find({ completed: false })
-  console.log(cursor.fetch()) // re-runs on local writes and synced changes
-  onCleanup(() => cursor.cleanup())
+effect(() => {
+  // re-runs on local writes and synced changes
+  console.log(todos.find({ completed: false }).fetch())
 })
 ```
 

@@ -1,9 +1,61 @@
 import { vi, describe, it, expect } from 'vitest'
 import type { Watch, WatchCleanupFn } from '@angular/core/primitives/signals'
 import { createWatch } from '@angular/core/primitives/signals'
-import { computed, untracked } from '@angular/core'
+import type { EnvironmentInjector } from '@angular/core'
+import {
+  computed,
+  createEnvironmentInjector,
+  effect as angularEffect,
+  Injector,
+  signal,
+  untracked,
+  ɵChangeDetectionScheduler as ChangeDetectionScheduler,
+  ɵEffectScheduler as EffectScheduler,
+  ɵINJECTOR_SCOPE as INJECTOR_SCOPE,
+} from '@angular/core'
 import { Collection } from '@signaldb/core'
-import angularReactivityAdapter from '../src'
+import angularReactivityAdapter, { effect } from '../src'
+
+/**
+ * Creates a root injector that lets Angular's `effect` run outside of an application.
+ * @returns The injector and a function that runs the pending effects.
+ */
+function createEffectEnvironment() {
+  const injector = createEnvironmentInjector([
+    { provide: INJECTOR_SCOPE, useValue: 'root' },
+    { provide: ChangeDetectionScheduler, useValue: { notify: () => {}, runningTick: false } },
+  ], Injector.NULL as EnvironmentInjector)
+  return {
+    injector,
+    flush: () => injector.get(EffectScheduler).flush(),
+  }
+}
+
+/**
+ * Counts the observers of a collection that are alive.
+ * @param collection - The collection to watch.
+ * @returns A function that returns the number of live observers.
+ */
+function countObservers(collection: Collection<any>) {
+  let count = 0
+  collection.on('observer.created', () => {
+    count += 1
+  })
+  collection.on('observer.disposed', () => {
+    count -= 1
+  })
+  return () => count
+}
+
+/**
+ * Waits until pending timers and microtasks have run.
+ * @returns A promise that resolves afterwards.
+ */
+function tick() {
+  return new Promise((resolve) => {
+    setTimeout(resolve, 0)
+  })
+}
 
 // borrowed from https://github.com/angular/angular/blob/80f472f9f4c09af33f41f7e8dd656eff0b74d03f/packages/core/test/signals/effect_util.ts
 const queue = new Set<Watch>()
@@ -85,5 +137,75 @@ describe('angular', () => {
       setTimeout(resolve, 0)
     })
     expect(count()).toBe(1)
+  })
+
+  it('should clean up queries run in the effect wrapper when it reruns and when it is destroyed', async () => {
+    const { injector, flush } = createEffectEnvironment()
+    const collection = new Collection({ reactivity: angularReactivityAdapter })
+    const observers = countObservers(collection)
+    const callback = vi.fn()
+    const firstCleanup = vi.fn()
+    const secondCleanup = vi.fn()
+
+    const reference = effect((onCleanup) => {
+      callback(collection.find({ name: 'John' }).count())
+      onCleanup(firstCleanup)
+      onCleanup(secondCleanup)
+    }, { injector })
+    flush()
+    expect(callback).toHaveBeenLastCalledWith(0)
+    expect(observers()).toBe(1)
+
+    await collection.insert({ id: '1', name: 'John' })
+    await tick()
+    flush()
+    await tick()
+    expect(callback).toHaveBeenLastCalledWith(1)
+    expect(firstCleanup).toHaveBeenCalledTimes(1)
+    expect(secondCleanup).toHaveBeenCalledTimes(1)
+    expect(observers()).toBe(1)
+
+    reference.destroy()
+    await tick()
+    expect(firstCleanup).toHaveBeenCalledTimes(2)
+    expect(secondCleanup).toHaveBeenCalledTimes(2)
+    expect(observers()).toBe(0)
+  })
+
+  it('should leave queries of a computed read by the effect wrapper to the computed', async () => {
+    const { injector, flush } = createEffectEnvironment()
+    const collection = new Collection({ reactivity: angularReactivityAdapter })
+    const trigger = signal(0)
+    const count = computed(() => collection.find({ name: 'John' }).count())
+    const callback = vi.fn()
+
+    const reference = effect(() => {
+      trigger()
+      callback(count())
+    }, { injector })
+    flush()
+    trigger.set(1)
+    flush()
+    await tick()
+
+    await collection.insert({ id: '1', name: 'John' })
+    await tick()
+    flush()
+    expect(callback).toHaveBeenLastCalledWith(1)
+    reference.destroy()
+  })
+
+  it('should not clean up queries run in a plain Angular effect', async () => {
+    const { injector, flush } = createEffectEnvironment()
+    const collection = new Collection({ reactivity: angularReactivityAdapter })
+    const observers = countObservers(collection)
+
+    const reference = angularEffect(() => {
+      collection.find({ name: 'John' }).count()
+    }, { injector })
+    flush()
+    reference.destroy()
+    await tick()
+    expect(observers()).toBe(1)
   })
 })
