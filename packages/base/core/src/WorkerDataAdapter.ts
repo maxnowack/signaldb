@@ -78,6 +78,7 @@ function selectorIds(selector: Selector<any>): any[] | null {
 
 interface QueryRecord {
   selector: Selector<any>,
+  matcher?: (item: BaseItem) => boolean,
   options?: QueryOptions<any>,
   state: 'active' | 'complete' | 'error',
   error: Error | null,
@@ -722,7 +723,8 @@ export default class WorkerDataAdapter implements DataAdapter {
       affectedIds.forEach((id) => {
         if (byId.has(id)) wasHolding = true
       })
-      const isNowMatches = query.selector != null && upserts.some(createMatcher(query.selector))
+      const isNowMatches = !wasHolding && query.selector != null && upserts.some(item =>
+        (query.matcher ??= createMatcher(query.selector))(item))
       if (!wasHolding && !isNowMatches) return
       affected.push(query)
     })
