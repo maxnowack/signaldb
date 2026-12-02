@@ -122,6 +122,9 @@ export default class SyncManager<
    * @param options.pull Function to pull data from remote source.
    * @param options.push Function to push data to remote source.
    * @param [options.registerRemoteChange] Function to register a callback for remote changes.
+   * The callback takes no data to trigger a sync, or data shaped like the result of `pull`.
+   * Changes passed before the collection's first sync has finished are discarded in favor of a
+   * full `pull`. Items in `changes.added` and `changes.modified` must be complete items.
    * @param [options.id] Unique identifier for this sync manager. Only nessesary if you have multiple sync managers.
    * @param [options.dataAdapter] Data adapter for the collections holding changes, snapshots and sync operations. Defaults to an in-memory `DefaultDataAdapter`.
    * @param [options.reactivity] Reactivity adapter to use for reactivity.
@@ -714,10 +717,15 @@ export default class SyncManager<
       async: true,
     }).fetch()
 
+    // a delta can only be applied on top of a snapshot, so without one we start from a full pull
+    const syncData = lastSnapshot == null && data.changes != null
+      ? await this.options.pull(collectionOptions, {})
+      : data
+
     const snapshot = await sync<ItemType, ItemType['id']>({
       changes: currentChanges,
       lastSnapshot: lastSnapshot?.items,
-      data,
+      data: syncData,
       pull: () => this.options.pull(collectionOptions, {
         lastFinishedSyncStart: lastFinishedSync?.start,
         lastFinishedSyncEnd: lastFinishedSync?.end,
