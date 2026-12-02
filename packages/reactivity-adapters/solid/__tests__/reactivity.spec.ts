@@ -6,13 +6,6 @@ import {
 import { Collection } from '@signaldb/core'
 import solidReactivityAdapter from '../src'
 
-vi.mock('solid-js', async () => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore
-  const solidBrowser = await import('solid-js/dist/solid.js')
-  return solidBrowser
-})
-
 describe('@signaldb/solid', () => {
   it('should be reactive with solid', async () => {
     const reactivity = solidReactivityAdapter
@@ -27,9 +20,8 @@ describe('@signaldb/solid', () => {
     const collection = new Collection({ reactivity })
     createRoot(() => {
       const cursor = collection.find({ name: 'John' })
-      createEffect(() => {
-        const c = cursor.count()
-        callback(c)
+      createEffect(() => cursor.count(), (count) => {
+        callback(count)
       })
     })
     await new Promise((resolve) => {

@@ -28,7 +28,7 @@ This guide walks you through how to set up and use SignalDB within your Solid pr
 
 ## Requirements
 
-Before proceeding, make sure you’re familiar with the basics of Solid and have a Solid project ready. If you're new to Solid, check out the [SolidStart Getting Started](https://docs.solidjs.com/solid-start/getting-started) guide.
+Before proceeding, make sure you’re familiar with the basics of Solid and have a Solid project ready (Solid 1.x or 2.x; the examples below work with both). If you're new to Solid, check out the [SolidStart Getting Started](https://docs.solidjs.com/solid-start/getting-started) guide.
 
 An understanding of signal-based reactivity will also be useful. If you're not familiar with this concept, refer to the [Core Concepts](/core-concepts/#signals-and-reactivity) section or the [Solid Documentation](https://docs.solidjs.com/concepts/signals) for an introduction.
 

@@ -35,13 +35,16 @@ const posts = new Collection('posts', new DefaultDataAdapter(), {
   reactivity: solidReactivityAdapter,
 })
 
-createEffect(() => {
-  console.log(posts.find({ author: 'John' }).count())
-})
+createEffect(
+  () => posts.find({ author: 'John' }).count(),
+  (count) => {
+    console.log(count)
+  },
+)
 ```
 
 
-Reactivity adapter for usage with [solid.js](https://www.solidjs.com/docs/latest).
+Reactivity adapter for usage with [solid.js](https://www.solidjs.com/docs/latest). It supports Solid 1.x and 2.x. The example above uses Solid 2's `createEffect`, which splits tracking (first function) from side effects (second function); with Solid 1.x, read the query and log it in a single `createEffect(() => { … })`.
 
 The adapter supports [automatic cleanup](/reference/core/createreactivityadapter/#ondispose-callback-void-dependency-dependency-optional) through Solid's `onCleanup` and [reactive scope checking](/reference/core/createreactivityadapter/#isinscope-boolean-optional) through Solid's `getOwner()`: a query made outside a reactive owner (an effect, memo, component or root) is not made reactive, so you don't have to pass `{ reactive: false }` there yourself.
 
