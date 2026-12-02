@@ -139,6 +139,7 @@ export default withMermaid({
             { text: '@signaldb/indexeddb', link: '/changelog/indexeddb/' },
             { text: '@signaldb/localstorage', link: '/changelog/localstorage/' },
             { text: '@signaldb/opfs', link: '/changelog/opfs/' },
+            { text: '@signaldb/sqlite', link: '/changelog/sqlite/' },
             { text: '@signaldb/angular', link: '/changelog/angular/' },
             { text: '@signaldb/maverickjs', link: '/changelog/maverickjs/' },
             { text: '@signaldb/meteor', link: '/changelog/meteor/' },
@@ -244,6 +245,7 @@ export default withMermaid({
             { text: '@signaldb/indexeddb', link: '/reference/indexeddb/' },
             { text: '@signaldb/localstorage', link: '/reference/localstorage/' },
             { text: '@signaldb/opfs', link: '/reference/opfs/' },
+            { text: '@signaldb/sqlite', link: '/reference/sqlite/' },
           ],
         },
         {

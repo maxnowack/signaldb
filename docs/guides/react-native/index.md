@@ -28,9 +28,9 @@ SignalDB runs in React Native the same way it runs in the browser. `@signaldb/co
 supports Hermes, and the React bindings work unchanged. Three things are
 different on a phone, and this guide is about them:
 
-* **There is no IndexedDB, OPFS or `localStorage`.** The storage adapters that
-  ship with SignalDB target the browser and Node.js, so you persist on the
-  device with a storage adapter of your own, usually backed by SQLite.
+* **There is no IndexedDB, OPFS or `localStorage`.** The browser storage
+  adapters don't work on a phone. On the device you persist in SQLite, with
+  [`@signaldb/sqlite`](/reference/sqlite/).
 * **There are no web workers.** The JS thread is the thread that renders your
   UI, so a query that is expensive in JavaScript costs frames. If you want the
   data layer somewhere else, you run it on a second JS runtime.
@@ -57,9 +57,11 @@ bindings, exactly as on the web:
 npm install @signaldb/core @maverick-js/signals @signaldb/maverickjs @signaldb/react
 ```
 
-For persistence on the device, this guide uses `expo-sqlite`:
+For persistence on the device, install the SQLite storage adapter and a SQLite
+library. This guide uses `expo-sqlite`:
 
 ```bash
+npm install @signaldb/sqlite
 npx expo install expo-sqlite
 ```
 
@@ -111,168 +113,27 @@ move to another one later without changing your collections or components.
 
 ## Persisting collections with SQLite
 
-A [storage adapter](/data-persistence/) only persists documents and reads them
-back. Query semantics stay in SignalDB, so a small adapter is enough. The one
-below stores each collection in its own table, with every document as a JSON
-string, and keeps the indices SignalDB asks for in memory:
-
-```ts
-// createSQLiteAdapter.ts
-import { createStorageAdapter, get, serializeValue } from '@signaldb/core'
-import type { SQLiteDatabase } from 'expo-sqlite'
-
-type Index = Map<string | null, Set<string>>
-
-/**
- * Creates a storage adapter that persists one collection in one SQLite table.
- * @param databasePromise - The database, opened once and shared by every collection.
- * @param tableName - The table the collection is stored in.
- * @returns The storage adapter for the collection.
- */
-export default function createSQLiteAdapter<T extends { id: string }>(
-  databasePromise: Promise<SQLiteDatabase>,
-  tableName: string,
-) {
-  if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(tableName)) {
-    throw new Error(`Invalid table name: ${tableName}`)
-  }
-
-  const indices = new Map<string, Index>()
-
-  // One connection runs one transaction at a time, so writes are queued.
-  let writeQueue: Promise<unknown> = Promise.resolve()
-  const serially = <R>(work: () => Promise<R>): Promise<R> => {
-    const result = writeQueue.then(work)
-    writeQueue = result.catch(() => undefined)
-    return result
-  }
-
-  const parse = (rows: { data: string }[]) => rows.map(row => JSON.parse(row.data) as T)
-  const readAll = async () => parse(await (await databasePromise)
-    .getAllAsync<{ data: string }>(`SELECT data FROM ${tableName}`))
-
-  const addToIndices = (item: T) => {
-    indices.forEach((index, field) => {
-      const key = serializeValue(get(item, field))
-      const ids = index.get(key) ?? new Set<string>()
-      ids.add(item.id)
-      index.set(key, ids)
-    })
-  }
-  const removeFromIndices = (id: string) => {
-    indices.forEach((index) => {
-      index.forEach((ids, key) => {
-        ids.delete(id)
-        if (ids.size === 0) index.delete(key)
-      })
-    })
-  }
-
-  const write = (items: T[], statement: string) => serially(async () => {
-    const database = await databasePromise
-    await database.withExclusiveTransactionAsync(async (transaction) => {
-      for (const item of items) {
-        await transaction.runAsync(statement, item.id, JSON.stringify(item))
-      }
-    })
-    items.forEach((item) => {
-      removeFromIndices(item.id)
-      addToIndices(item)
-    })
-  })
-
-  return createStorageAdapter<T, string>({
-    setup: async () => {
-      const database = await databasePromise
-      await database.execAsync(
-        `CREATE TABLE IF NOT EXISTS ${tableName} (id TEXT PRIMARY KEY NOT NULL, data TEXT NOT NULL)`,
-      )
-    },
-    teardown: () => Promise.resolve(),
-
-    readAll,
-    readIds: async (ids) => {
-      const database = await databasePromise
-      const items: T[] = []
-      for (let start = 0; start < ids.length; start += 500) {
-        const chunk = ids.slice(start, start + 500)
-        const placeholders = chunk.map(() => '?').join(', ')
-        items.push(...parse(await database.getAllAsync<{ data: string }>(
-          `SELECT data FROM ${tableName} WHERE id IN (${placeholders})`,
-          ...chunk,
-        )))
-      }
-      return items
-    },
-
-    createIndex: async (field) => {
-      const index: Index = new Map()
-      indices.set(field, index)
-      const items = await readAll()
-      items.forEach((item) => {
-        const key = serializeValue(get(item, field))
-        const ids = index.get(key) ?? new Set<string>()
-        ids.add(item.id)
-        index.set(key, ids)
-      })
-    },
-    dropIndex: (field) => {
-      indices.delete(field)
-      return Promise.resolve()
-    },
-    readIndex: (field) => {
-      const index = indices.get(field)
-      if (!index) throw new Error(`No index on "${field}"`)
-      return Promise.resolve(index)
-    },
-
-    insert: items => write(items, `INSERT INTO ${tableName} (id, data) VALUES (?, ?)`),
-    replace: items => write(items, `INSERT OR REPLACE INTO ${tableName} (id, data) VALUES (?, ?)`),
-    remove: items => serially(async () => {
-      const database = await databasePromise
-      await database.withExclusiveTransactionAsync(async (transaction) => {
-        for (const item of items) {
-          await transaction.runAsync(`DELETE FROM ${tableName} WHERE id = ?`, item.id)
-        }
-      })
-      items.forEach(item => removeFromIndices(item.id))
-    }),
-    removeAll: () => serially(async () => {
-      const database = await databasePromise
-      await database.execAsync(`DELETE FROM ${tableName}`)
-      indices.forEach(index => index.clear())
-    }),
-  })
-}
-```
-
-A few things in this adapter are easy to get wrong:
-
-* **Index keys are `serializeValue(value)`**, not the raw field value. An index
-  keyed by raw values answers nothing for every non-string field, and nothing
-  points you to the cause. See [Index keys](/reference/core/createstorageadapter/#index-keys).
-* **Writes are serialized.** SQLite runs one transaction per connection at a
-  time. Two collections writing "at the same time" would otherwise open a
-  second transaction before the first one commits.
-* **The database is opened once**, as a promise, and shared by every
-  collection. React Native has no top-level `await`, so the adapter waits for
-  the promise inside its methods instead.
-
-Wire it up with the data adapter of your choice:
+[`@signaldb/sqlite`](/reference/sqlite/) persists collections in SQLite. It
+doesn't depend on a specific SQLite library. You connect it to yours through a
+driver with two methods, which for `expo-sqlite` looks like this:
 
 ```ts
 // db.ts
 import { AsyncDataAdapter } from '@signaldb/core'
-import { openDatabaseAsync } from 'expo-sqlite'
-import createSQLiteAdapter from './createSQLiteAdapter'
+import createSQLiteAdapter from '@signaldb/sqlite'
+import type { SQLiteDriver, SQLiteValue } from '@signaldb/sqlite'
+import { openDatabaseSync } from 'expo-sqlite'
 
-const databasePromise = openDatabaseAsync('app.db').then(async (database) => {
-  await database.execAsync('PRAGMA journal_mode = WAL')
-  return database
-})
+const database = openDatabaseSync('app.db')
+database.execSync('PRAGMA journal_mode = WAL')
+
+const driver: SQLiteDriver = {
+  execute: (sql, parameters) => database.runAsync(sql, parameters),
+  select: <R>(sql: string, parameters: SQLiteValue[]) => database.getAllAsync<R>(sql, parameters),
+}
 
 export const dataAdapter = new AsyncDataAdapter({
-  storage: name => createSQLiteAdapter(databasePromise, name),
+  storage: name => createSQLiteAdapter(driver, name),
   onError: error => console.error('[SignalDB]', error),
 })
 ```
@@ -293,13 +154,32 @@ const Todos = new Collection<Todo>('todos', dataAdapter, {
 export default Todos
 ```
 
-With `AsyncDataAdapter` and `WorkerDataAdapter`, every query goes to the
-storage adapter. Each query that no index covers reads the whole table through
-`readAll`, so declare an index for every field your selectors filter on. Once a
-table grows, implement the optional
-[`query`](/reference/core/createstorageadapter/#answering-queries-with-query)
-method: it lets SQLite apply an equality, an order or a limit itself, instead of
-SignalDB doing it in JavaScript after reading every row.
+Create the driver once and share it between all collections. The adapter
+queues all writes per driver, because SQLite runs one transaction per
+connection at a time. Two collections with their own drivers on the same
+connection would open a transaction inside another one.
+
+With `AsyncDataAdapter` and `WorkerDataAdapter`, every query goes to SQLite. An
+equality on `id` or on an indexed field reads only the matching rows. Any other
+query reads the whole table and is filtered in JavaScript, so declare an index
+for every field your selectors filter on. See the
+[reference](/reference/sqlite/) for how collections are stored and for drivers
+for `op-sqlite` and `node:sqlite`.
+
+### When to write your own storage adapter
+
+`@signaldb/sqlite` stores every document as JSON. If you need your own schema
+(real columns per field, your own migrations, or SQL that sorts and limits for
+you), write a storage adapter with
+[`createStorageAdapter`](/reference/core/createstorageadapter/). Two things are
+easy to get wrong:
+
+* **Index keys are `serializeValue(value)`**, not the raw field value. An index
+  keyed by raw values answers nothing for every non-string field, and nothing
+  points you to the cause. See [Index keys](/reference/core/createstorageadapter/#index-keys).
+* **Only report a query as sorted when the order is the same as SignalDB's.**
+  SQLite compares text by its UTF-8 bytes, JavaScript by UTF-16 code units.
+  For timestamps or ASCII codes that's the same; for free text it isn't.
 
 ## Reading data in components
 
@@ -358,7 +238,8 @@ setup is two small endpoints that pass messages between the runtimes:
 import { WorkerDataAdapter, WorkerDataAdapterHost } from '@signaldb/core'
 import type { WorkerDataAdapterEndpoint } from '@signaldb/core'
 import { createWorkletRuntime, scheduleOnRN, scheduleOnRuntime } from 'react-native-worklets'
-import createWorkletSQLiteAdapter from './createWorkletSQLiteAdapter' // see below
+import createSQLiteAdapter from '@signaldb/sqlite'
+import workletDriver from './workletDriver' // see below
 
 type HostScope = typeof globalThis & {
   signalDbHostListeners: Set<(event: MessageEvent) => unknown>
@@ -385,7 +266,7 @@ const startHost = () => {
     postMessage: message => scheduleOnRN(receiveFromHost, JSON.stringify(message)),
   }, {
     id: 'app-data',
-    storage: name => createWorkletSQLiteAdapter(name),
+    storage: name => createSQLiteAdapter(workletDriver, name),
   })
 }
 
@@ -416,10 +297,12 @@ The sketch shows the shape. Before you use it, know about these constraints:
   storage adapter run there, so the SQLite connection must be callable from that
   runtime. JS modules like `expo-sqlite` are installed on the main JS runtime,
   not on a runtime you create. In practice this means a small native module that
-  installs a JSI-based SQLite binding into the worklet runtime. The storage
-  adapter above stays the same apart from the calls it makes.
-* **Make `@signaldb/core` importable in the worklet runtime.** With the
-  worklets Babel plugin in bundle mode, list it under `importForwarding`.
+  installs a JSI-based SQLite binding into the worklet runtime. Map that binding
+  onto a [`SQLiteDriver`](/reference/sqlite/#sqlitedriver), and
+  `@signaldb/sqlite` works there unchanged.
+* **Make `@signaldb/core` and `@signaldb/sqlite` importable in the worklet
+  runtime.** With the worklets Babel plugin in bundle mode, list them under
+  `importForwarding`.
   Otherwise `WorkerDataAdapterHost` is copied into the worklet's closure as a
   remote function, and constructing it fails with
   `Tried to synchronously call a Remote Function`:
@@ -428,7 +311,7 @@ The sketch shows the shape. Before you use it, know about these constraints:
   // babel.config.js
   plugins: [['react-native-worklets/plugin', {
     bundleMode: true,
-    importForwarding: { moduleNames: ['@signaldb/core'] },
+    importForwarding: { moduleNames: ['@signaldb/core', '@signaldb/sqlite'] },
   }]]
   ```
 
@@ -468,7 +351,7 @@ The sketch shows the shape. Before you use it, know about these constraints:
   with `expo-sqlite` when running in Expo Go. Both adapters answer queries
   asynchronously, so components behave the same either way.
 * **Your own code runs on Hermes too.** SignalDB core supports Hermes, but
-  your storage adapter and any worklet code are your own. Before you use a recent
+  your SQLite driver and any worklet code are your own. Before you use a recent
   language or standard-library feature in them, check that Hermes supports it.
 * **Report large live queries in development.** A reactive query is evaluated
   again on every write to its collection. One that holds thousands of rows works
@@ -488,6 +371,8 @@ Syncing works the same in React Native as everywhere else. See the
 ## Next Steps
 
 * [Data Adapters](/data-adapters/): what each adapter does and when to switch.
+* [`@signaldb/sqlite`](/reference/sqlite/): how collections are stored,
+  transactions, and drivers for other SQLite libraries.
 * [Storage Adapters](/data-persistence/): the storage contract in detail.
 * [`createStorageAdapter`](/reference/core/createstorageadapter/): the
   reference, including the optional `query` method.
