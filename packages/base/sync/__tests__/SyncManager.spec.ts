@@ -852,6 +852,50 @@ it('should register and apply remote changes with changes', async () => {
   await expect(mockCollection.find({}, { async: true }).fetch()).resolves.toEqual([{ id: '1', name: 'Test Item' }, { id: '2', name: 'Remote Item' }])
 })
 
+it('should pull the full data if remote changes arrive before the first sync', async () => {
+  type ExtendedItem = TestItem & { extra?: boolean }
+  const serverItems: ExtendedItem[] = [
+    { id: '1', name: 'changed', extra: true },
+    { id: '2', name: 'other' },
+  ]
+  const mockPull = vi.fn<() => Promise<LoadResponse<ExtendedItem>>>()
+    .mockImplementation(() => Promise.resolve({ items: serverItems }))
+  const mockPush = vi.fn<(options: any, pushParameters: any) => Promise<void>>()
+    .mockResolvedValue()
+
+  let onRemoteChangeHandler: (data?: LoadResponse<ExtendedItem>) => Promise<void> = () =>
+    Promise.resolve()
+  const onError = vi.fn()
+  const syncManager = new SyncManager<Record<string, any>, ExtendedItem>({
+    onError,
+    pull: mockPull,
+    push: mockPush,
+    registerRemoteChange: (_options, onRemoteChange) => {
+      onRemoteChangeHandler = onRemoteChange
+    },
+  })
+
+  const mockCollection = withAsyncQueries(new Collection<ExtendedItem, string, any>())
+  syncManager.addCollection(mockCollection, { name: 'test' })
+  await syncManager.isReady()
+
+  await onRemoteChangeHandler({
+    changes: { added: [], modified: [{ id: '1', name: 'changed' }], removed: [] },
+  })
+
+  expect(onError).not.toHaveBeenCalled()
+  expect(mockPull).toHaveBeenCalledTimes(1)
+  await expect(mockCollection.find({}, { async: true }).fetch()).resolves.toEqual(serverItems)
+
+  // the stored snapshot holds the full server state, so a later delta is applied on top of it
+  await onRemoteChangeHandler({
+    changes: { added: [], modified: [], removed: [{ id: '2', name: 'other' }] },
+  })
+  expect(mockPull).toHaveBeenCalledTimes(1)
+  await expect(mockCollection.find({}, { async: true }).fetch())
+    .resolves.toEqual([{ id: '1', name: 'changed', extra: true }])
+})
+
 it('should handle error in remote changes without data', async () => {
   const mockPull = vi.fn<() => Promise<LoadResponse<TestItem>>>().mockRejectedValue(new Error('Pull failed'))
 

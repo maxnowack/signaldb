@@ -57,7 +57,7 @@ Creates a new instance of `SyncManager`.
     - `lastFinishedSyncStart`: The start time of the last finished sync (if available).
     - `lastFinishedSyncEnd`: The end time of the last finished sync (if available).
 
-    It must return a promise resolving to either `{ items }` — **all** items of the collection on the server, which the sync manager compares against its last snapshot — or `{ changes: { added, modified, removed } }` — only what changed since the last sync. See [implementing the `pull` method](/sync/#implementing-the-pull-method).
+    It must return a promise resolving to either `{ items }` — **all** items of the collection on the server, which the sync manager compares against its last snapshot — or `{ changes: { added, modified, removed } }` — only what changed since the last sync. Every item in `changes.added` and `changes.modified` must be the complete item, because the sync manager replaces the item in its snapshot with the one delivered; a partial item (only the changed fields) loses all other fields. Return `{ items }` when `lastFinishedSyncStart` is missing, since there is no previous sync to compute changes from. See [implementing the `pull` method](/sync/#implementing-the-pull-method).
   - `push`: Function to send changes to the remote source. The function gets the collection options as the first parameter. The second parameter is an object that contains the following properties:
     - `changes`:
       - `added`: An array of added items.
@@ -66,7 +66,7 @@ Creates a new instance of `SyncManager`.
       - `removed`: An array of removed items.
     - `rawChanges`: An array of the raw change operations.
 
-  - `registerRemoteChange`: Optional function to register a callback for remote changes. The callback can also return a cleanup function to remove the listener.
+  - `registerRemoteChange`: Optional function to register a callback for remote changes. The callback can also return a cleanup function to remove the listener. Call `onChange()` without arguments to trigger a sync, or pass the data in the same shape `pull` returns. Changes passed before the collection's first sync has finished are discarded in favor of a full `pull`, because there is no snapshot yet to apply them to.
   - `id`: Optional unique identifier for the sync manager.
   - `dataAdapter`: Optional [data adapter](/data-adapters/) for the sync manager's own collections — the ones holding its changes, snapshots and sync operations. Pass the same one your collections use so that everything lives in one place. Defaults to a `DefaultDataAdapter`, which keeps that bookkeeping in memory only, so it does not survive a reload.
   - `reactivity`: Optional reactivity adapter for handling reactivity.

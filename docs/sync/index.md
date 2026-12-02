@@ -290,6 +290,10 @@ const syncManager = new SyncManager({
 })
 ```
 
+Every item in `changes.added` and `changes.modified` must be the **complete item**, not only the fields that changed. The `syncManager` replaces the item in its snapshot with the one you deliver, so a partial item loses all fields it doesn't contain. This matters for change feeds that only send the changed columns (e.g. ElectricSQL without `replica: 'full'`); fetch or merge the full item before returning it.
+
+Changes are always relative to the last sync. When `lastFinishedSyncStart` is missing, there is no previous sync, so return all items as `{ items }`. The same applies to data passed to the `onChange` callback of `registerRemoteChange`: if it arrives as `{ changes }` before the collection's first sync has finished, the `syncManager` discards it and calls `pull` for the full data set instead.
+
 
 ### Implementing the `push` method
 
