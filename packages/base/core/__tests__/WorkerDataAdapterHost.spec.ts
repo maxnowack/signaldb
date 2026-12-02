@@ -281,6 +281,40 @@ describe('WorkerDataAdapterHost', () => {
       expect(response?.type).toBe('response')
     })
 
+    it.each([
+      ['resolve', 'immediately'],
+      ['resolve', 'after setup starts'],
+      ['reject', 'immediately'],
+      ['reject', 'after setup starts'],
+    ])('waits for setup to %s when disposal starts %s', async (outcome, timing) => {
+      let finish = () => {}
+      const { promise: setupStarted, resolve: notifySetupStart } = Promise.withResolvers<void>()
+      const adapter = memoryStorageAdapter<TestItem>([])
+      adapter.setup = () => new Promise<void>((resolve, reject) => {
+        notifySetupStart()
+        finish = () => outcome === 'resolve' ? resolve() : reject(new Error('setup failed'))
+      })
+      storageAdapters.set('items', adapter)
+      const registration = sendRequest('registerCollection', ['items', []])
+      if (timing === 'after setup starts') {
+        await setupStarted
+      }
+      let isUnregistered = false
+      const disposal = (async () => {
+        const id = await sendRequest('unregisterCollection', ['items'])
+        isUnregistered = true
+        return id
+      })()
+      try {
+        await new Promise(resolve => setTimeout(resolve, 0))
+        expect(isUnregistered).toBe(false)
+      } finally {
+        finish()
+        const [, id] = await Promise.all([registration, disposal])
+        expect(context.getResponse(id)?.error).toBeNull()
+      }
+    })
+
     it('waits for storage adapter to be ready before operations', async () => {
       const id = await sendRequest('registerCollection', ['items', []])
       await waitForResponse(id)

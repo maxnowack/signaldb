@@ -132,6 +132,7 @@ function toChangeset<T extends BaseItem>(
  * The worker side of the `WorkerDataAdapter`. It runs inside the worker, executes the operations
  * the adapter forwards against the storage adapters, maintains the registered queries, and
  * sends their results back — the first one in full, every later one as a delta.
+ * Unregistering a collection waits for its storage setup to settle before releasing its state.
  * @template T - The type of the items.
  * @template I - The type of the items' `id`.
  */
@@ -182,7 +183,14 @@ export default class WorkerDataAdapterHost<
   }
 
   protected unregisterCollection: CollectionMethods<T, I>['unregisterCollection'] = async (collectionName) => {
+    try {
+      await this.storageAdapterReady.get(collectionName)
+    } catch {
+      // Registration already reports setup failures; disposal must still release the collection.
+    }
     this.storageAdapters.delete(collectionName)
+    this.storageAdapterReady.delete(collectionName)
+    this.collectionIndices.delete(collectionName)
     this.queries.delete(collectionName)
   }
 
@@ -486,7 +494,11 @@ export default class WorkerDataAdapterHost<
       // `Cursor#isLoading()` waited for the rest of the session. A failed setup
       // is a query error, which the client already knows how to surface; it is
       // never a reason to stop responding.
-      await this.isReady(args[0] as string)
+      try {
+        await this.isReady(args[0] as string)
+      } catch (error) {
+        if (method !== 'unregisterCollection') throw error
+      }
       const result = await fn.apply(this, args)
       this.respond(id, result)
     } catch (error) {
