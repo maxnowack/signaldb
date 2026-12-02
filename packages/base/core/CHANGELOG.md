@@ -13,6 +13,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   to finish or fail before acknowledging disposal. Initialization can no longer
   continue writing migrated data after disposal has completed.
 
+* Queries consisting of `id: { $nin: [...] }` with string or numeric exclusions
+  now build the membership set once instead of rebuilding it for every record.
+  Other selectors and id values retain their existing matching semantics. This
+  speeds up sync snapshot reconciliation: a local unchanged-snapshot benchmark
+  averaged 457 ms instead of 1,312 ms for 5,000 records, and 33 ms instead of
+  59 ms for 1,000 records, over five samples each.
+
 ## [2.0.3] - 2026-12-01
 
 ### Fixed

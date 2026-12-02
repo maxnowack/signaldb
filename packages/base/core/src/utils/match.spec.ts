@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { Query } from 'mingo'
 import match, { createMatcher } from './match'
 
 describe('match', () => {
@@ -66,5 +67,36 @@ describe('match', () => {
   it('compiles a selector once into a reusable predicate', () => {
     const isAdult = createMatcher<{ age: number }>({ age: { $gte: 18 } })
     expect([{ age: 12 }, { age: 18 }, { age: 40 }].map(isAdult)).toEqual([false, true, true])
+  })
+
+  it.each([
+    { name: 'primitive ids', exclusions: ['one', 1, NaN] },
+    { name: 'regular expressions', exclusions: [/^one/] },
+    { name: 'object ids', exclusions: [{ key: 'one' }] },
+    { name: 'null', exclusions: [null] },
+    { name: 'empty exclusions', exclusions: [] },
+  ])('preserves exclusion semantics for $name', ({ exclusions }) => {
+    const items = [
+      { id: 'one' }, { id: '1' }, { id: 1 }, { id: NaN },
+      { id: ['one', 'two'] }, { id: { key: 'one' } }, { id: null }, {},
+    ]
+    const selector = { id: { $nin: exclusions } }
+    const reference = new Query(selector)
+    expect(items.map(createMatcher<Record<string, unknown>>(selector)))
+      .toEqual(items.map(item => reference.test(item)))
+  })
+
+  it('keeps additional id operators and fields in the predicate', () => {
+    const items = [{ id: 'one', value: 1 }, { id: 'two', value: 2 }, { value: 2 }]
+    const selectors = [
+      { id: { $nin: ['one'], $exists: true } },
+      { id: { $nin: ['one'] }, value: 1 },
+      { $and: [{ id: { $nin: ['one'] } }, { value: 2 }] },
+    ]
+    for (const selector of selectors) {
+      const reference = new Query(selector)
+      expect(items.map(createMatcher<Record<string, unknown>>(selector)))
+        .toEqual(items.map(item => reference.test(item)))
+    }
   })
 })
