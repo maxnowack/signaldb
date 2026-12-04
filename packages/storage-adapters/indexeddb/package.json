@@ -53,7 +53,7 @@
     "dist"
   ],
   "devDependencies": {
-    "fake-indexeddb": "6.2.8"
+    "fake-indexeddb": "6.2.9"
   },
   "peerDependencies": {
     "@signaldb/core": "^2.0.0-0"
