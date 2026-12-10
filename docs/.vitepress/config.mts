@@ -1,5 +1,5 @@
 import fs from 'fs/promises'
-import { existsSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import path from 'path'
 import { createRequire } from 'module'
 import { withMermaid } from 'vitepress-plugin-mermaid'
@@ -64,11 +64,49 @@ function getPageDescription(pageData: PageData) {
 }
 
 /**
+ * Reads the first-level heading of the page served at a directory.
+ * @param directory - The page's directory relative to the docs root, e.g. `reference/core/collection`.
+ * @returns The heading, or `undefined` if no page is served there.
+ */
+function getPageHeading(directory: string) {
+  const file = new URL(`../${directory}/index.md`, import.meta.url)
+  if (!existsSync(file)) return
+  return /^# (.+)$/m.exec(readFileSync(file, 'utf8'))?.[1].trim()
+}
+
+/**
+ * Builds a `BreadcrumbList` from the home page down to a docs page, skipping
+ * path segments that serve no page of their own.
+ * @param pageData - The page's data.
+ * @returns The JSON-LD object.
+ */
+function buildBreadcrumbs(pageData: PageData) {
+  const segments = pageData.relativePath.replace(/\/?index\.md$/, '').split('/')
+  const crumbs = [{ name: 'SignalDB', url: `${siteUrl}/` }]
+  for (let depth = 1; depth <= segments.length; depth += 1) {
+    const directory = segments.slice(0, depth).join('/')
+    const isCurrentPage = depth === segments.length
+    const name = getPageHeading(directory) ?? (isCurrentPage ? pageData.title : undefined)
+    if (name) crumbs.push({ name, url: `${siteUrl}/${directory}/` })
+  }
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    'itemListElement': crumbs.map((crumb, index) => ({
+      '@type': 'ListItem',
+      'position': index + 1,
+      'name': crumb.name,
+      'item': crumb.url,
+    })),
+  }
+}
+
+/**
  * Builds the schema.org data for a page: the software itself on the home page,
- * a `TechArticle` for every article.
+ * a `TechArticle` for every article and a `BreadcrumbList` for every other page.
  * @param pageData - The page's data.
  * @param title - The page's rendered title.
- * @returns The JSON-LD object, or `undefined` for pages that carry none.
+ * @returns The JSON-LD object.
  */
 function buildStructuredData(pageData: PageData, title: string) {
   if (pageData.relativePath === 'index.md') {
@@ -87,7 +125,7 @@ function buildStructuredData(pageData: PageData, title: string) {
       author,
     }
   }
-  if (!pageData.filePath.startsWith('articles/')) return
+  if (!pageData.filePath.startsWith('articles/')) return buildBreadcrumbs(pageData)
   const url = `${siteUrl}/${pageData.relativePath.replace(/index\.md$/, '')}`
   return {
     '@context': 'https://schema.org',
