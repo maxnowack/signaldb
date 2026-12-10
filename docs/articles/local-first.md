@@ -27,7 +27,7 @@ head:
 
 ## What Is Local-First Software?
 
-**Local-first software keeps the primary copy of your data on your own device. The app reads and writes locally, and a sync engine exchanges changes with servers and other devices in the background.** The cloud is still useful for backup, multi-device access and collaboration, but the app no longer depends on it to work.
+**Local-first software keeps the primary copy of your data on your own device. The app reads and writes locally, and a [sync engine](/sync-engine/) exchanges changes with servers and other devices in the background.** The cloud is still useful for backup, multi-device access and collaboration, but the app no longer depends on it to work.
 
 This is the opposite of a typical web app, where the server holds the data and the browser only shows a view of it. In a local-first app, every interaction is answered from local data, so the app is fast, works offline, and keeps working even if the server is slow or gone.
 

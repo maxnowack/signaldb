@@ -24,7 +24,7 @@ head:
 ---
 # Use SignalDB with React
 
-In this guide, you will learn how to use SignalDB together with React. We will cover the basic setup and how to use SignalDB in your React project.
+In this guide, you will learn how to use SignalDB together with React. We will cover the basic setup and how to use SignalDB in your React project. Still choosing a database? See [React local databases compared](/react-local-database/).
 
 ## Prerequisites
 
@@ -102,7 +102,7 @@ const PostList = () => {
   return (
     <ul>
       {posts.map(post => (
-        <li key={post._id}>{post.title}</li>
+        <li key={post.id}>{post.title}</li>
       ))}
     </ul>
   )

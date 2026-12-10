@@ -28,7 +28,7 @@ head:
 SignalDB and RxDB are both local-first JavaScript databases: data lives on the client, queries run locally, and changes are synced with a backend. They differ in philosophy. **RxDB is a feature-rich database** with schemas, many storages and a replication engine with ready-made plugins. **SignalDB is a lightweight, signal-native data layer** that plugs into the reactivity of your framework and syncs with any backend through two functions.
 
 ::: info About this comparison
-This page is written by the SignalDB maintainers. Information about RxDB was checked against the [RxDB documentation](https://rxdb.info/) (October 2026). If something is outdated, please [open an issue](https://github.com/maxnowack/signaldb/issues/new). For a comparison with more databases, see the [JavaScript database comparison](/comparison/).
+This page is written by the SignalDB maintainers. Information about RxDB was checked against the [RxDB documentation](https://rxdb.info/) (October 2026). If something is outdated, please [open an issue](https://github.com/maxnowack/signaldb/issues/new). For a comparison with more databases, see the [JavaScript database comparison](/comparison/), or the one-to-one comparisons with [TanStack DB](/signaldb-vs-tanstack-db/), [Dexie.js](/signaldb-vs-dexie/) and [PouchDB](/signaldb-vs-pouchdb/).
 :::
 
 ## Overview
@@ -44,7 +44,7 @@ This page is written by the SignalDB maintainers. Information about RxDB was che
 | **Conflicts** | Local changes are replayed on the latest server data; last change wins | Customizable conflict handler per collection |
 | **Schema migrations** | Not needed (schema-less) | Built-in migration strategies per schema version |
 | **Extras** | ORM-style relations, indexes, devtools (beta) | Attachments, encryption, key compression, leader election, CRDT plugin, full-text and vector search, and more |
-| **Platforms** | Browser, Node.js; React Native planned for v2 | Browser, Node.js, Electron, Capacitor, React Native, Expo, Tauri, Deno |
+| **Platforms** | Browser, Node.js, Electron, React Native, Expo | Browser, Node.js, Electron, Capacitor, React Native, Expo, Tauri, Deno |
 | **License** | MIT, all packages free | Apache 2.0 core; paid Pro tiers for premium storages and plugins. The open-source version allows up to 13 open collections in parallel |
 
 ## Code Side by Side
@@ -140,7 +140,7 @@ Both databases sync local changes with a backend, and neither requires a specifi
 
 ## When to Choose RxDB
 
-- You need **React Native, Capacitor, Electron or Tauri** support today.
+- You need **Capacitor or Tauri** support, or one of RxDB's other storages.
 - You want **ready-made replication** with CouchDB, Firestore, GraphQL or WebRTC.
 - You need **large local datasets** that should not be held in memory.
 - You need **encryption, attachments, schema migrations** or other advanced plugins.

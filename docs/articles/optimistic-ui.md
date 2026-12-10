@@ -15,10 +15,10 @@ head:
     content: 'Optimistic UI: What It Is, Examples and How to Implement It'
 - - meta
   - property: og:description
-    content: What optimistic UI is, with examples, how optimistic updates and rollbacks work, and how to add them with useOptimistic, TanStack Query or a local database.
+    content: 'Optimistic UI explained: how optimistic updates work, rollback examples, and code for React useOptimistic, TanStack Query and local-first apps.'
 - - meta
   - name: description
-    content: What optimistic UI is, with examples, how optimistic updates and rollbacks work, and how to add them with useOptimistic, TanStack Query or a local database.
+    content: 'Optimistic UI explained: how optimistic updates work, rollback examples, and code for React useOptimistic, TanStack Query and local-first apps.'
 - - meta
   - name: keywords
     content: optimistic UI, optimistic updates, what is optimistic UI, optimistic UI updates, optimistic UI examples, optimistic vs pessimistic UI, useOptimistic, React Query optimistic updates, TanStack Query, SWR optimisticData, Apollo optimisticResponse, rollback, local database, local-first, offline-first, SignalDB
@@ -27,7 +27,7 @@ head:
 
 ## Introduction to Optimistic UI
 
-**Optimistic UI is a pattern where the interface shows the result of a user action immediately, before the server has confirmed it, and only corrects itself if the request fails.** Instead of showing a spinner while waiting for the server, the app assumes success. Most requests do succeed.
+**Optimistic UI is a frontend pattern in which the interface shows the result of a user action immediately, before the server confirms it, and rolls the change back only if the request fails.** Instead of showing a spinner while it waits for the server, the app assumes success, because most requests do succeed.
 
 A familiar example is the "like" button in social apps: the heart turns red the moment you tap it. The request to the server happens in the background. If it fails, the heart quietly turns grey again and an error is shown.
 
@@ -354,23 +354,23 @@ Optimistic UI covers *your own* changes. Changes from other users or devices arr
 
 ### What is optimistic UI?
 
-A UI pattern that shows the result of an action immediately, assuming it will succeed, and rolls it back if the server reports an error.
+Optimistic UI is a pattern that shows the result of a user action immediately, assuming the server will accept it, and rolls the change back if the server reports an error. The change applied before the server answers is called an *optimistic update*.
 
 ### What is the difference between optimistic and pessimistic UI?
 
-A pessimistic UI waits for the server's confirmation before showing the result, usually with a spinner. An optimistic UI shows the result first and confirms or corrects it afterwards. See the [comparison table](#optimistic-vs-pessimistic-ui).
+A pessimistic UI waits for the server's confirmation before showing the result, usually with a spinner. An optimistic UI shows the result first and confirms or corrects it afterwards. Use optimistic UI for frequent actions that almost always succeed, and pessimistic UI for payments and other irreversible actions. See the [comparison table](#optimistic-vs-pessimistic-ui).
 
 ### How do you roll back an optimistic update?
 
-Keep the previous state (or the list of pending changes) until the server confirms the change. If the request fails, restore that state. With a local database and sync, the next pull from the server restores the authoritative state automatically.
+Keep the previous state, or better the list of pending changes, until the server confirms the change. If the request fails, restore that state or drop the failed change, and tell the user. Dropping only the failed change keeps other pending updates intact ([snapshots vs. optimistic layers](#rolling-back-snapshots-vs-optimistic-layers)). With a local database and sync, the next pull from the server restores the authoritative state automatically.
+
+### How do you implement optimistic updates in React?
+
+For a single action, use React's [`useOptimistic`](#react-s-useoptimistic-hook) hook, which reverts automatically when the Action ends, or TanStack Query's [`onMutate`/`onError` callbacks](#tanstack-query-react-query), which write the optimistic value into the query cache and restore a snapshot on failure. When many components show the same data or the app has to work offline, a reactive local database makes every write optimistic.
 
 ### What is the difference between optimistic UI and optimistic locking?
 
 Optimistic locking is a concurrency control technique on the server: a write only succeeds if the record has not changed since it was read, otherwise it is rejected. Optimistic UI is a frontend pattern. Both assume that conflicts are rare and deal with them when they happen, and they work well together: the server rejects a stale write, and the client rolls back its optimistic update.
-
-### Is optimistic UI the same as offline-first?
-
-No, but they are closely related. Optimistic UI is about not waiting for the server for a single action. [Offline-first](/offline-first/) applies the same idea to the whole app: all reads and writes are local, and sync runs in the background.
 
 ## Conclusion
 

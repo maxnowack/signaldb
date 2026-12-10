@@ -24,7 +24,7 @@ head:
 ---
 # Using SignalDB with Vue
 
-This guide will walk you through integrating SignalDB into a Vue project. You’ll learn how to set up collections and use SignalDB with Vue's reactivity system to manage and display data.
+This guide will walk you through integrating SignalDB into a Vue project. You’ll learn how to set up collections and use SignalDB with Vue's reactivity system to manage and display data. Still choosing a database? See [Vue databases compared](/vue-database/).
 
 ## Prerequisites
 

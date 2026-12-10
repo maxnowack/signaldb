@@ -15,25 +15,25 @@ head:
     content: 'Sync Engine: Sync SignalDB with Any Backend'
 - - meta
   - property: og:description
-    content: 'A sync engine for local-first apps: push and pull changes with any backend (REST, GraphQL, WebSockets), with offline queueing and conflict resolution.'
+    content: 'SignalDB''s sync engine syncs local data with any backend (REST, GraphQL, WebSockets, Firebase, Supabase), with an offline queue and conflict resolution.'
 - - meta
   - name: description
-    content: 'A sync engine for local-first apps: push and pull changes with any backend (REST, GraphQL, WebSockets), with offline queueing and conflict resolution.'
+    content: 'SignalDB''s sync engine syncs local data with any backend (REST, GraphQL, WebSockets, Firebase, Supabase), with an offline queue and conflict resolution.'
 - - meta
   - name: keywords
-    content: SignalDB, synchronization, SyncManager, local-first synchronization, on-demand fetching, data consistency, backend integration, conflict resolution, real-time updates, REST API, GraphQL, data sync
+    content: SignalDB, sync engine, javascript sync engine, synchronization, SyncManager, offline sync, local-first synchronization, on-demand fetching, data consistency, backend integration, conflict resolution, real-time updates, REST API, GraphQL, data sync
 ---
 # Sync Engine: Synchronization in SignalDB
 
-## Introduction to Sync in SignalDB
+**The SignalDB sync engine keeps your local collections in sync with any backend: a REST or GraphQL API, WebSockets, Firebase, Supabase, Appwrite or your own protocol.** You write two functions, `pull` and `push`. The [`SyncManager`](/reference/sync/#syncmanager) records every local change, persists the queue of pending changes, pushes them, pulls remote changes and resolves conflicts, while your app keeps reading and writing local data.
 
-SignalDB ships with a **sync engine** for [local-first](/local-first/) and [offline-first](/offline-first/) apps. It records every local change, persists the queue of pending changes, pushes them to your backend, pulls remote changes, and resolves conflicts, while your app keeps reading and writing local data. Unlike sync engines that require a specific server or database, SignalDB's sync engine works with any backend: you provide a `pull` and a `push` function.
+That makes it the sync layer for [local-first](/local-first/) and [offline-first](/offline-first/) apps: writes are applied locally first and show up in the UI immediately ([optimistic UI](/optimistic-ui/)), and changes made offline are pushed once the connection is back. Unlike [sync engines](/sync-engine/) that require a specific server or database, SignalDB's sync engine does not dictate your backend.
 
-SignalDB is designed to handle synchronization efficiently and flexibly, making it adaptable to various backend systems. At its core, synchronization in SignalDB revolves around ensuring that data across multiple collections remains consistent and up-to-date, whether you are working with a local-first approach or integrating with remote servers.
+This page explains how the sync engine works, how it resolves conflicts, and how to implement `pull`, `push` and live updates. For the complete API, see the [`@signaldb/sync` reference](/reference/sync/). For apps that run in several browser tabs, see [Multiple Tabs](/sync/multiple-tabs/).
 
-### High-Level Overview
+## How the Sync Engine Works
 
-In SignalDB, synchronization is managed by the [`SyncManager`](/reference/sync/#syncmanager) class, which is central to the framework's ability to maintain data consistency. The [`SyncManager`](/reference/sync/#syncmanager) is responsible for coordinating the synchronization process for multiple collections, pulling and pushing data as needed. This centralization provides several key benefits:
+Synchronization is managed by the [`SyncManager`](/reference/sync/#syncmanager) class. A single instance coordinates the synchronization of multiple collections, pulling and pushing data as needed. This centralization provides several key benefits:
 
 - **Flexibility**: SignalDB's sync mechanism is designed to work with any backend system, from REST APIs to GraphQL and beyond. This flexibility means you can integrate SignalDB with virtually any data source without worrying about compatibility issues.
 
@@ -54,8 +54,6 @@ The `SyncManager` class plays a pivotal role in SignalDB by:
 - **Debouncing Pushes**: To optimize network usage and minimize unnecessary data transfers, the [`SyncManager`](/reference/sync/#syncmanager) debounces push operations. This means that multiple push operations for the same collection are merged into a single operation, reducing the number of network requests and improving performance.
 
 This approach not only simplifies your codebase but also helps maintain consistency and reliability across your application's data.
-
-
 
 ## Local-First Synchronization vs. On-Demand Fetching
 
@@ -110,13 +108,13 @@ Central to this flexibility are the `pull` and `push` functions within the [`Syn
 
 - **Push Function**: Sends local changes to the server. Similar to the pull function, you can specify how changes are transmitted, ensuring compatibility with your backend's requirements. This includes sending data through HTTP methods, websockets, or custom protocols.
 
-Additionally to this two functions, you can also register a function that can be called when the client receives live-updates from the server. With this concept, you can easily implement real-time updates in your application without the need to call the `pull` function everytime.
+In addition to these two functions, you can register a function that is called when the client receives live updates from the server. With this concept, you can implement real-time updates in your application without calling the `pull` function every time.
 
 ### Examples of Integration
 
 Here’s how SignalDB can be integrated with different backend systems:
 
-- **REST APIs**: SignalDB can interact with RESTful endpoints for both pulling and pushing data. For example, a `pull` function might fetch data from `/api/reference/core/collection/todos`, while the `push` function sends updates to the same endpoint.
+- **REST APIs**: SignalDB can interact with RESTful endpoints for both pulling and pushing data. For example, a `pull` function might fetch data from `/api/todos`, while the `push` function sends updates to the same endpoint.
 
 - **GraphQL**: For applications using GraphQL, SignalDB can perform queries and mutations. The `pull` function might execute a GraphQL query to retrieve collection data, and the `push` function could execute a mutation to submit changes.
 
@@ -124,7 +122,7 @@ Here’s how SignalDB can be integrated with different backend systems:
 
 - **Live Updates**: SignalDB can also work with real-time updates through technologies like WebSockets or server-sent events. By integrating live update mechanisms, SignalDB can maintain real-time data synchronization across all clients.
 
-In summary, SignalDB’s design ensures that you can synchronize data seamlessly with any backend system. Its modular approach, with abstracted `pull` and `push` functions, provides the flexibility to integrate with various technologies while maintaining efficient and reliable synchronization.
+For backend-specific walkthroughs, see [Firebase](/firebase/), [Supabase](/supabase/) and [AWS Amplify](/aws-amplify/). There are also runnable examples for a [plain HTTP API](https://signaldb.js.org/examples/replication-http/), [Firebase](https://signaldb.js.org/examples/firebase/), [Supabase](https://signaldb.js.org/examples/supabase/) and [Appwrite](https://signaldb.js.org/examples/appwrite/).
 
 ## Sync Flow & Conflict Resolution
 
@@ -277,7 +275,7 @@ const syncManager = new SyncManager({
   // …
 })
 ```
-- or a `changes` property containing only changes (`{ added: T[], modified: T[], removed: T[] }`) since the last sync (this is usefull when we do not want to always fetch the full data set from the server):
+- or a `changes` property containing only changes (`{ added: T[], modified: T[], removed: T[] }`) since the last sync (this is useful when we do not want to always fetch the full data set from the server):
 ```ts
 const syncManager = new SyncManager({
   // …
@@ -300,7 +298,7 @@ Changes are always relative to the last sync. When `lastFinishedSyncStart` is mi
 The `push` method is responsible for sending the changes to the server. The `push` method is called during sync for each collection that was added to the `syncManager` if changes are present. It's receiving the collection options, passed to the `addCollection` method, as the first parameter and an object including the changes that should be sent to the server as the second parameter. The `push` method returns a promise without a resolved value.
 
 If an error occurs during the `push`, the sync for the collection will be aborted and the error will be thrown.
-**There are some errors that need to be handled by yourself. These are normally validation errors (e.g. `4xx` status codes) were the sync shouldn't fail, but the local data should be overwritten with the latest server data.**
+**There are some errors that need to be handled by yourself. These are normally validation errors (e.g. `4xx` status codes) where the sync shouldn't fail, but the local data should be overwritten with the latest server data.**
 If you throw these errors in your `push` method, the `syncManager` will keep the changes passed to the `push` method and will try to `push` them again on the next sync. This can lead to a loop where the changes are never pushed successfully to the server. To prevent this, handle those errors in the `push` method and just return afterwards.
 
 ```ts
@@ -437,3 +435,10 @@ syncManager.addCollection(Comments, {
 
 If you think that an example is definitely missing here, feel free to create a pull request.
 Also don't hesitate to create a [discussion](https://github.com/maxnowack/signaldb/discussions/new/choose) if you have any questions or need help with your implementation.
+
+## Next Steps
+
+- [`@signaldb/sync` reference](/reference/sync/): every option and method of the `SyncManager`.
+- [Multiple Tabs](/sync/multiple-tabs/): listen for remote changes and pull in one tab only.
+- [Data persistence](/data-persistence/): keep collections and the sync manager's change queue across reloads.
+- [Local-first software](/local-first/) and [offline-first databases](/offline-first/): the architecture the sync engine is built for.

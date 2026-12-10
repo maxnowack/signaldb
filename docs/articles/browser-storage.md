@@ -1,5 +1,5 @@
 ---
-title: 'localStorage vs IndexedDB vs OPFS: Browser Storage Compared'
+title: 'IndexedDB vs localStorage vs OPFS: Browser Storage Compared'
 head:
 - - link
   - rel: canonical
@@ -12,33 +12,34 @@ head:
     content: https://signaldb.js.org/browser-storage/
 - - meta
   - property: og:title
-    content: 'localStorage vs IndexedDB vs OPFS: Browser Storage Compared'
+    content: 'IndexedDB vs localStorage vs OPFS: Browser Storage Compared'
 - - meta
   - property: og:description
-    content: IndexedDB vs localStorage vs OPFS compared by API, capacity, performance and persistence, with code examples and when to use which.
+    content: 'IndexedDB vs localStorage vs OPFS compared: API, capacity limits, worker access, eviction and performance, with code examples and when to use which.'
 - - meta
   - name: description
-    content: IndexedDB vs localStorage vs OPFS compared by API, capacity, performance and persistence, with code examples and when to use which.
+    content: 'IndexedDB vs localStorage vs OPFS compared: API, capacity limits, worker access, eviction and performance, with code examples and when to use which.'
 - - meta
   - name: keywords
     content: indexeddb vs localstorage, localstorage vs indexeddb, opfs, origin private file system, browser storage, client-side storage, indexeddb wrapper, indexeddb library, storage quota, navigator.storage.persist, SignalDB
 ---
-# localStorage vs IndexedDB vs OPFS
+# IndexedDB vs localStorage vs OPFS
 
 ## Quick Answer
 
-**Use localStorage for a few small settings, IndexedDB for structured application data, and the Origin Private File System (OPFS) for large files or high-performance file-based storage.** localStorage is synchronous and limited to a few megabytes. IndexedDB is asynchronous, transactional and can store large amounts of structured data. OPFS gives each website a private file system with fast synchronous access in Web Workers.
+**IndexedDB vs localStorage: use IndexedDB for structured application data and localStorage only for a few small settings. Use the Origin Private File System (OPFS) for large files or high-performance file-based storage.** IndexedDB is asynchronous, transactional and can store large amounts of structured data. localStorage is synchronous, stores only strings and is limited to 5 MiB per origin. OPFS gives each website a private file system with fast synchronous access in Web Workers.
 
-| | localStorage | IndexedDB | OPFS |
+| | IndexedDB | localStorage | OPFS |
 |---|---|---|---|
-| **Data model** | String key/value pairs | Object stores with indexes and transactions | Files and directories |
-| **Value types** | Strings only (objects need `JSON.stringify`) | Structured clone: objects, arrays, `Date`, `Blob`, `ArrayBuffer`, `Map`, … | Bytes (text or binary) |
-| **API style** | Synchronous | Asynchronous (event-based) | Asynchronous; synchronous access handles in dedicated Web Workers |
-| **Capacity** | Around 5 MB per origin | Quota-based, usually a large share of free disk space | Quota-based, shared with IndexedDB |
-| **Available in Web Workers** | No | Yes | Yes |
-| **Querying** | Lookup by key | Lookup by key and indexes, cursors | None (you read files) |
-| **Blocks the main thread** | Yes, on every read and write | No | No |
-| **Typical use** | Theme, language, small flags | App data, offline caches, local databases | Large files, binary data, database engines |
+| **Data model** | Object stores with indexes and transactions | String key/value pairs | Files and directories |
+| **Data types** | Structured clone: objects, arrays, `Date`, `Blob`, `ArrayBuffer`, `Map`, … | Strings only (objects need `JSON.stringify`) | Bytes (text or binary) |
+| **API style** | Asynchronous (event-based) | Synchronous | Asynchronous; synchronous access handles in dedicated Web Workers |
+| **Blocks the main thread** | No | Yes, on every read and write | No |
+| **Capacity** | Shared origin quota: up to 60% of the disk in Chrome, Edge and Safari, 10% (at most 10 GiB) in Firefox | 5 MiB per origin | Same shared origin quota as IndexedDB |
+| **Web Workers** | Yes | No | Yes |
+| **Persistence / eviction** | Best-effort; `navigator.storage.persist()` protects it from eviction under storage pressure | Separate limit outside the shared quota; deleted when the user clears site data | Same as IndexedDB |
+| **Querying** | Lookup by key and indexes, cursors | Lookup by key | None (you read files) |
+| **Typical use** | App data, offline caches, local databases | Theme, language, small flags | Large files, binary data, database engines |
 
 ## localStorage
 
@@ -54,7 +55,7 @@ const settings = JSON.parse(localStorage.getItem('settings') ?? '{}')
 - Synchronous reads are convenient for values needed at startup, such as the color theme.
 
 **Limitations**
-- **Small**: browsers allow around 5 MB per origin.
+- **Small**: browsers allow 5 MiB per origin.
 - **Strings only**: everything has to be serialized and parsed, which gets slow for larger data.
 - **Blocks the main thread**: every access is synchronous, so large reads and writes cause jank.
 - **No access from Web Workers or Service Workers.**
@@ -93,7 +94,7 @@ request.onsuccess = () => {
 Because the raw API is cumbersome, IndexedDB is usually used through a library:
 
 - **Thin wrappers** such as [`idb`](https://github.com/jakearchibald/idb) turn the event-based API into promises.
-- **IndexedDB-first databases** such as [Dexie.js](https://dexie.org/) add a fluent query API and live queries.
+- **IndexedDB-first databases** such as [Dexie.js](https://dexie.org/) add a fluent query API and live queries (see [SignalDB vs Dexie.js](/signaldb-vs-dexie/)).
 - **Local databases with IndexedDB persistence** such as [SignalDB](#browser-storage-with-signaldb) or RxDB keep data queryable in memory or through their own query engine, add reactivity and sync, and use IndexedDB only for persistence.
 
 See the [JavaScript database comparison](/comparison/) for the differences.
@@ -114,7 +115,7 @@ const file = await fileHandle.getFile()
 console.log(JSON.parse(await file.text()))
 ```
 
-Safari added `createWritable()` later than the rest of OPFS. If you need to support older Safari versions, write through a synchronous access handle in a Web Worker instead.
+Safari added `createWritable()` much later than the rest of OPFS: it is available from Safari 26 on macOS and iOS, while OPFS itself has been supported since Safari 15.2. If you need to support older Safari versions, write through a synchronous access handle in a Web Worker instead. See the [OPFS browser support table](/reference/opfs/#browser-support) for all browsers.
 
 In a dedicated Web Worker, `fileHandle.createSyncAccessHandle()` provides **synchronous, in-place reads and writes**. This is the fastest way to work with files in the browser, and it is what SQLite and other database engines compiled to WebAssembly use for persistence.
 
@@ -130,20 +131,26 @@ In a dedicated Web Worker, `fileHandle.createSyncAccessHandle()` provides **sync
 
 ## Storage Limits, Quotas and Eviction
 
-IndexedDB, OPFS, the Cache API and other storage APIs share **one quota per origin**. Browsers typically allow an origin to use a large share of the available disk space; the exact limits differ between browsers and devices. Check the current usage and quota with:
+IndexedDB, OPFS, the Cache API and other storage APIs share **one quota per origin**. localStorage is not part of it and has its own limit of 5 MiB per origin. According to [MDN](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria), the shared quota is:
+
+- **Chrome and Edge**: up to 60% of the total disk size.
+- **Firefox**: 10% of the disk, but at most 10 GiB for all origins of a site; up to 50% of the disk once persistent storage is granted.
+- **Safari**: up to about 60% of the disk in the browser, about 15% in other apps that embed web content.
+
+The quota is derived from the disk size, so an origin may not actually be able to use all of it on a nearly full disk. Writing beyond the quota fails with a `QuotaExceededError`. Check the current usage and quota with:
 
 ```js
 const { usage, quota } = await navigator.storage.estimate()
 console.log(`${(usage / 1e6).toFixed(1)} MB of ${(quota / 1e6).toFixed(0)} MB used`)
 ```
 
-By default, storage is **best-effort**: when the device runs low on disk space, the browser may delete the data of origins that were not used recently. For data that must not be lost, request **persistent storage**:
+By default, storage is **best-effort**: when the device runs low on disk space, the browser deletes the data of the least recently used origins first, and always all of an origin's data at once. For data that must not be lost, request **persistent storage**:
 
 ```js
 const persisted = await navigator.storage.persist()
 ```
 
-Safari additionally deletes all script-writable storage (including IndexedDB and localStorage) of websites that the user has not interacted with for seven days, unless the site was added to the home screen as a web app. Apps that store important data locally should therefore also sync it to a server.
+Safari additionally deletes all script-written data (including IndexedDB and localStorage) of origins the user has not interacted with during the last seven days of browser use, when tracking prevention is turned on. Apps that store important data locally should therefore also sync it to a server.
 
 ## When to Use Which
 
@@ -199,7 +206,7 @@ For anything beyond a few small values, yes. IndexedDB is asynchronous, stores s
 
 ### How much data can I store in IndexedDB?
 
-There is no fixed limit. IndexedDB is limited by the browser's storage quota for the origin, which is usually a large share of the free disk space. Use `navigator.storage.estimate()` to check it at runtime.
+There is no fixed limit. IndexedDB is limited by the storage quota of the origin: up to 60% of the disk in Chrome, Edge and Safari, and 10% of the disk (at most 10 GiB) in Firefox. Use `navigator.storage.estimate()` to check it at runtime.
 
 ### What is OPFS used for?
 
@@ -211,4 +218,4 @@ For file-style reads and writes in a Web Worker with synchronous access handles,
 
 ### Can browser storage be deleted?
 
-Yes. Users can clear site data at any time, browsers may evict best-effort storage under storage pressure, and Safari deletes storage of sites that have not been used for seven days. Request persistent storage with `navigator.storage.persist()` and sync important data to a server.
+Yes. Users can clear site data at any time, browsers may evict best-effort storage under storage pressure, and Safari deletes script-written data of sites without user interaction in the last seven days of browser use. Request persistent storage with `navigator.storage.persist()` and sync important data to a server.

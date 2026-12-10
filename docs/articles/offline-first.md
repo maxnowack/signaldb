@@ -1,4 +1,5 @@
 ---
+title: 'Offline-First Databases for JavaScript (2026 Guide)'
 head:
 - - link
   - rel: canonical
@@ -11,28 +12,28 @@ head:
     content: https://signaldb.js.org/offline-first/
 - - meta
   - property: og:title
-    content: 'Offline-First Databases for JavaScript: How They Work and Which to Choose'
+    content: 'Offline-First Databases for JavaScript (2026 Guide)'
 - - meta
   - property: og:description
-    content: What an offline-first database is, how sync and conflict resolution work, and how SignalDB, RxDB, Dexie.js, PouchDB, WatermelonDB, TinyBase and TanStack DB compare.
+    content: What an offline-first database is, how sync and conflict resolution work, and how SignalDB, RxDB, Dexie.js, TanStack DB, PowerSync and Zero compare in 2026.
 - - meta
   - name: description
-    content: What an offline-first database is, how sync and conflict resolution work, and how SignalDB, RxDB, Dexie.js, PouchDB, WatermelonDB, TinyBase and TanStack DB compare.
+    content: What an offline-first database is, how sync and conflict resolution work, and how SignalDB, RxDB, Dexie.js, TanStack DB, PowerSync and Zero compare in 2026.
 - - meta
   - name: keywords
-    content: offline-first database, offline first database, offline database javascript, offline-first web app, local-first, IndexedDB, sync, conflict resolution, RxDB, Dexie.js, PouchDB, WatermelonDB, TinyBase, TanStack DB, SignalDB, Angular offline database
+    content: offline-first database, offline first database, offline first database javascript, offline database javascript, offline-first web app, local-first, sync engine, IndexedDB, conflict resolution, RxDB, Dexie.js, PouchDB, WatermelonDB, TinyBase, TanStack DB, PowerSync, ElectricSQL, Zero, LiveStore, SignalDB
 ---
 # Offline-First Databases for JavaScript
 
-## Understanding the Offline-First Approach
+## What Is an Offline-First Database?
 
-**An offline-first app reads and writes data locally first and synchronizes with the server in the background.** The network becomes an optimization instead of a requirement: the app starts, shows data and accepts changes even without a connection, and reconciles with the backend once it is back online.
+**An offline-first database is a database that runs inside your app (in the browser, on a phone or in Electron), stores data locally and syncs changes with a server in the background. The app reads and writes the local copy, so it starts, shows data and accepts changes without a network connection.**
 
-The core building block is an **offline-first database**: a database that runs inside the app (in the browser, in Electron or on a mobile device), persists data locally, and keeps a queue of local changes that it syncs with the server.
+An offline-first app is built on top of one: the network becomes an optimization instead of a requirement. Local writes go into a persisted queue, and the database reconciles them with the backend once the device is back online.
 
-Offline-first matters well beyond "no internet". The same architecture makes apps feel instant on slow or flaky connections, because every interaction is answered from local data, and it makes [optimistic UI](/optimistic-ui/) the default rather than an extra feature.
+Offline-first matters well beyond "no internet". The same architecture makes apps feel instant on slow or flaky connections, because every interaction is answered from local data, and it makes [optimistic UI](/optimistic-ui/) the default rather than an extra feature. If the local copy is also the *primary* copy of the data, the app is [local-first](/local-first/).
 
-This guide covers the challenges of offline-first development, how offline-first JavaScript databases work, how the popular options compare, and how to build an offline-first app step by step.
+This guide covers the challenges of offline-first development, how offline-first JavaScript databases work, how the options compare in 2026 (including newer sync engines such as PowerSync, Electric, Zero and LiveStore), and how to build an offline-first app step by step.
 
 ## Challenges in Implementing Offline-First Applications
 
@@ -64,17 +65,37 @@ The table compares popular open-source databases you can use for offline-first J
 | **[PouchDB](https://pouchdb.com/)** | IndexedDB (browser), LevelDB (Node.js) | Changes feed | Built-in two-way sync with CouchDB-compatible servers | Apache 2.0 | Apps with a CouchDB-compatible backend |
 | **[WatermelonDB](https://watermelondb.dev/)** | SQLite on React Native, LokiJS adapter on the web | Observable queries | Sync protocol you implement on your backend | MIT | React Native apps with large datasets |
 | **[TinyBase](https://tinybase.org/)** | In-memory store of tables and values, persisted via persisters (IndexedDB, localStorage, SQLite, …) | Listeners and React hooks | Synchronizers based on CRDTs | MIT | Small to medium reactive app state with peer or server sync |
-| **[TanStack DB](https://tanstack.com/db)** | In-memory collections | Live queries with optimistic mutations | Via collection types (TanStack Query, ElectricSQL and others) | MIT | Apps already using TanStack Query |
+| **[TanStack DB](https://tanstack.com/db)** | In-memory collections, optional SQLite persistence (browser, React Native, Electron, …) | Live queries with optimistic mutations | Via collection types (TanStack Query, Electric, PowerSync, RxDB, Supabase, Convex and others); optional offline transactions | MIT | Apps already using TanStack Query or one of its sync backends (1.0 is in release candidate) |
 
-*Last reviewed: October 2026. Features change quickly. Check each project's documentation before you decide. For a detailed feature matrix and a one-to-one comparison with each project, see the [JavaScript database comparison](/comparison/).*
+*Features change quickly. Check each project's documentation before you decide. For a detailed feature matrix and a one-to-one comparison with each project, see the [JavaScript database comparison](/comparison/).*
+
+### Sync Engines: PowerSync, Electric, Zero, LiveStore
+
+A newer group of tools starts from the other end: a **sync engine** that replicates a server database (usually Postgres) into a local store on the client. They are a good fit when you can adopt their server component; they are a poor fit when your data lives behind an existing REST or GraphQL API. For offline-first apps, the key question is whether *writes* keep working without a connection.
+
+| Tool | How it works | Offline writes | License | Good fit for |
+|---|---|---|---|---|
+| **[PowerSync](https://www.powersync.com/)** | The PowerSync Service replicates Postgres, MongoDB, MySQL (beta) or SQL Server (beta) into SQLite on the client | Yes: writes go to local SQLite and an upload queue; your `uploadData()` function sends them to your own backend API | Client SDKs Apache 2.0; service hosted (PowerSync Cloud) or self-hosted (Open Edition under the Functional Source License, which converts to Apache 2.0 after two years) | Apps with one of the supported databases that need SQLite on the client (web, React Native, Flutter, native) |
+| **[Electric](https://electric.ax/)** | Streams subsets of Postgres to clients over HTTP; often paired with TanStack DB on the client. The company was acquired by Neon (Databricks) in 2026 and now positions itself as an "agent platform built on sync" | Not built in: Electric handles the read path, writes go through your backend (TanStack DB adds optimistic and offline writes on top) | Apache 2.0 | Postgres apps that want real-time reads and keep their own write API |
+| **[Zero](https://zero.rocicorp.dev/)** | `zero-cache` replicates Postgres; clients run queries against a local cache and mutators optimistically. Generally available since 2026 (1.x) | No: reads from synced data keep working while disconnected, but writes are rejected with an offline error | Apache 2.0 | Very fast, collaborative online apps on Postgres where offline editing is not a requirement |
+| **[LiveStore](https://livestore.dev/)** | Reactive SQLite on the client, synced through event sourcing with a pluggable sync backend | Yes: events are persisted locally and synced later | Apache 2.0 | Apps designed around events from the start (still pre-1.0, currently 0.5) |
+
+Two projects you may find in older comparisons: **[Triplit](https://www.triplit.dev/)** is still available as an open-source (AGPL-3.0) full-stack database, but its founder joined Supabase in October 2025 and its repository has seen no new releases since mid-2025. **The original ElectricSQL** (a local SQLite database with Postgres sync, 2023) was frozen in 2024 and replaced by the current read-path sync engine described above.
+
+::: info Checked against the official docs (December 2026)
+The sync engines in this section and the TanStack DB row were checked against each project's official documentation and repository in December 2026. The other rows of the database table were last reviewed in October 2026. If something is outdated, please [open an issue](https://github.com/maxnowack/signaldb/issues/new).
+:::
+
+**Where SignalDB fits:** SignalDB is the client half only. Its [sync engine](/sync/) does not need a specific server: you write `pull` and `push` for the API you already have, and it handles the local change queue, offline writes, replay-based conflict resolution and [multi-tab coordination](/sync/multiple-tabs/).
 
 ### Factors to Consider When Choosing a Database
 
-- **Backend**: do you already have a REST or GraphQL API? Then you need a database whose sync can talk to *your* API (SignalDB, RxDB). If you can choose the backend, a database with a matching server (PouchDB with CouchDB, a hosted sync service) can save work.
+- **Backend**: do you already have a REST or GraphQL API? Then you need a database whose sync can talk to *your* API (SignalDB, RxDB). If you can choose the backend, a database with a matching server (PouchDB with CouchDB, a Postgres sync engine such as PowerSync or Electric, a hosted sync service) can save work.
+- **Offline writes**: "works offline" can mean read-only. Check whether writes made offline are queued and persisted across reloads, or rejected (Zero, for example, rejects writes while disconnected).
 - **Framework**: check how query results reach your components. SignalDB plugs into the framework's own signals; RxDB uses RxJS observables; Dexie and TinyBase ship React hooks.
 - **Platform**: browser only, or also React Native and Electron? Storage options differ per platform.
-- **Data size**: in-memory databases (SignalDB, TinyBase, TanStack DB) are extremely fast for typical app data, but every record lives in memory. For hundreds of thousands of records, a database that queries storage directly (Dexie, WatermelonDB, RxDB with an indexed storage) is a better fit.
-- **License and cost**: all options above are open source, but some features (RxDB premium plugins, Dexie Cloud) are commercial.
+- **Data size**: in-memory databases (SignalDB, TinyBase, TanStack DB) are extremely fast for typical app data, but every record lives in memory. For hundreds of thousands of records, a database that queries storage directly (Dexie, WatermelonDB, RxDB with an indexed storage, the SQLite-based PowerSync and LiveStore) is a better fit.
+- **License and cost**: the client libraries above are open source, but some features and services (RxDB premium plugins, Dexie Cloud, hosted sync services) are commercial, and Triplit is AGPL-3.0.
 
 ## SignalDB: A Case Study in Offline-First Applications
 
@@ -178,7 +199,7 @@ Full setup instructions are in the guides for [Angular](/guides/angular/), [Reac
 - Plan for users switching between online and offline often, and for long offline periods.
 
 ### Step 2: Choose the Right Tools
-- Pick an offline-first database that matches your backend and framework (see the [comparison](#javascript-databases-for-offline-applications)).
+- Pick an offline-first database that matches your backend and framework (see the [comparison](#javascript-databases-for-offline-applications)), and a storage backend that fits your data size (see [localStorage vs IndexedDB vs OPFS](/browser-storage/)).
 - Add a **Service Worker** (for example with Workbox) so the app shell loads offline.
 
 ### Step 3: Implement Effective Caching
@@ -214,7 +235,7 @@ To get the most out of this, show a clear offline indicator, communicate pending
 1. **Design for offline from the start.** Retrofitting offline support into an app that assumes the server is always reachable is much harder.
 2. **Keep the local dataset focused.** Sync only what the current user needs offline, for example their own projects instead of the whole database.
 3. **Make writes idempotent on the server.** Sync may retry a push; the server should handle the same change twice without side effects.
-4. **Choose a clear conflict strategy.** "Last write wins" is simple and fits most apps. Collaborative editing of the same text needs specialised approaches such as CRDTs.
+4. **Choose a clear conflict strategy.** "Last write wins" is simple and fits most apps. Collaborative editing of the same text needs specialized approaches such as CRDTs.
 5. **Persist the sync queue.** Changes made offline must survive a reload or app restart before they are pushed.
 
 ### Common Pitfalls to Avoid
@@ -234,7 +255,11 @@ Offline-first means the app keeps working without a network. [Local-first](/loca
 
 ### Which JavaScript database works offline?
 
-All databases in the [comparison above](#javascript-databases-for-offline-applications) work offline. They differ in storage, reactivity and how they sync with your backend.
+All databases in the [comparison above](#javascript-databases-for-offline-applications) work offline. They differ in storage, reactivity and how they sync with your backend. Among the sync engines, PowerSync and LiveStore accept writes offline, Electric leaves writes to your backend, and Zero keeps reads working but rejects writes while disconnected.
+
+### What is the difference between an offline-first database and a sync engine?
+
+The offline-first database is the local store your app queries. The sync engine moves changes between that store and the server. Some products bundle both with a required server component (PowerSync, Zero, Electric with TanStack DB); SignalDB ships the database and a [backend-agnostic sync engine](/sync/) that talks to the API you already have.
 
 ### Do I need a Service Worker for an offline-first app?
 

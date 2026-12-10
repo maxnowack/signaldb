@@ -41,7 +41,7 @@ This page is written by the SignalDB maintainers. We try to be fair and point ou
 | **[PouchDB](https://pouchdb.com/)** | CouchDB-inspired database for the browser with built-in CouchDB sync | Apache 2.0 |
 | **[WatermelonDB](https://watermelondb.dev/)** | Lazy-loading reactive database for React and React Native, built on SQLite | MIT |
 | **[TinyBase](https://tinybase.org/)** | Reactive in-memory store of tables and values with persisters and CRDT-based sync | MIT |
-| **[TanStack DB](https://tanstack.com/db)** | Reactive client store that extends TanStack Query with collections and live queries (beta) | MIT |
+| **[TanStack DB](https://tanstack.com/db)** | Reactive client store that extends TanStack Query with collections and live queries (1.0 release candidate) | MIT |
 
 ## Feature Comparison
 
@@ -50,8 +50,8 @@ This page is written by the SignalDB maintainers. We try to be fair and point ou
 | **Data model** | Document collections | Document collections with JSON schema | IndexedDB tables | Documents (CouchDB model) | Tables and models | Tables and values | Typed collections |
 | **Query API** | MongoDB-like selectors | Mango (MongoDB-like) queries | Index-based queries (`where()`) | Mango queries via `pouchdb-find`, map/reduce | `Q.where` query builder | TinyQL queries | SQL-like query builder (`from`, `where`, `join`) |
 | **Reactivity** | Uses the signals of your framework via adapters | RxJS observables, custom reactivity for signals | `liveQuery()` observables, `useLiveQuery` for React | Changes feed | Observables, React helpers | Listeners and React hooks | Live queries with framework hooks |
-| **Storage (browser)** | IndexedDB, OPFS, localStorage | IndexedDB (via Dexie.js), memory and more; OPFS in paid tiers | IndexedDB | IndexedDB | LokiJS adapter | IndexedDB, localStorage and more via persisters | In memory; data is loaded through collection types |
-| **Other platforms** | Node.js (file system) | Node.js, Electron, Capacitor, React Native, Tauri (SQLite in paid tiers) | Browser, Electron, Capacitor | Node.js (LevelDB) | iOS, Android (SQLite), Node.js, Windows | Node.js, React Native and more via persisters | Wherever TanStack Query runs |
+| **Storage (browser)** | IndexedDB, OPFS, localStorage | IndexedDB (via Dexie.js), memory and more; OPFS in paid tiers | IndexedDB | IndexedDB | LokiJS adapter | IndexedDB, localStorage and more via persisters | In memory by default; IndexedDB and localStorage collections, SQLite persistence (OPFS) as opt-in packages |
+| **Other platforms** | Node.js (file system, SQLite), React Native and Expo (SQLite), Electron | Node.js, Electron, Capacitor, React Native, Tauri (SQLite in paid tiers) | Browser, Electron, Capacitor | Node.js (LevelDB) | iOS, Android (SQLite), Node.js, Windows | Node.js, React Native and more via persisters | Node.js, React Native, Expo, Capacitor, Tauri, Electron (SQLite persistence packages) |
 | **Sync** | Built-in sync engine; you implement `pull`/`push` for any backend | Replication engine with plugins (HTTP, GraphQL, WebSocket, CouchDB, Firestore, MongoDB, WebRTC, …) | Dexie Cloud (hosted or self-hosted) or custom | Built-in two-way sync with CouchDB-compatible servers | Sync protocol you implement on your backend | CRDT-based synchronizers (WebSocket, BroadcastChannel, custom) | Through collection types (TanStack Query, ElectricSQL, PowerSync, RxDB, …) |
 | **Conflict handling** | Local changes replayed on latest server data, last change wins | Conflict handler, customizable | Handled by Dexie Cloud | CouchDB revision model | Handled by your backend | CRDT merge | Depends on the sync source |
 | **Optimistic UI** | Built in (all writes are local first) | Built in (local first) | Built in (local first) | Built in (local first) | Built in (local first) | Built in (local first) | Built in (optimistic mutations) |
@@ -68,7 +68,7 @@ This page is written by the SignalDB maintainers. We try to be fair and point ou
 
 For a detailed one-to-one comparison with code examples, see [SignalDB vs RxDB](/signaldb-vs-rxdb/).
 
-**Choose RxDB if** you need its breadth: many storages, ready-made replication plugins, encryption, React Native/Capacitor support today, or professional support. **Choose SignalDB if** you want a lightweight, signal-native data layer for a web app and sync with your own API.
+**Choose RxDB if** you need its breadth: many storages, ready-made replication plugins, encryption, Capacitor or Tauri support, or professional support. **Choose SignalDB if** you want a lightweight, signal-native data layer for a web app and sync with your own API.
 
 ## SignalDB vs. Dexie.js
 
@@ -79,15 +79,19 @@ For a detailed one-to-one comparison with code examples, see [SignalDB vs RxDB](
 - **Queries**: SignalDB uses MongoDB-like selectors on any field. Dexie queries work through the indexes you declare in your schema.
 - **Sync**: SignalDB syncs with any backend through your own `pull`/`push` functions. Dexie's built-in sync is tied to Dexie Cloud.
 
+For a detailed one-to-one comparison with code examples, see [SignalDB vs Dexie.js](/signaldb-vs-dexie/).
+
 **Choose Dexie.js if** you work with large amounts of data directly in IndexedDB or want a hosted sync and auth service. **Choose SignalDB if** your dataset fits in memory and you want rich queries, signal-based reactivity and sync with your existing backend.
 
 ## SignalDB vs. PouchDB
 
-[PouchDB](https://pouchdb.com/) is an Apache project inspired by CouchDB. Its main strength is built-in, battle-tested two-way replication with CouchDB-compatible servers (CouchDB, Couchbase Sync Gateway and others), including revision-based conflict handling.
+[PouchDB](https://pouchdb.com/) is an Apache Incubator project inspired by CouchDB. Its main strength is built-in, battle-tested two-way replication with CouchDB-compatible servers (CouchDB, Couchbase Sync Gateway and others), including revision-based conflict handling.
 
 **How SignalDB differs:**
 - **Backend**: PouchDB shines when your backend speaks the CouchDB replication protocol. SignalDB is backend-agnostic: REST, GraphQL, WebSockets or a BaaS such as [Supabase](/supabase/) or [Firebase](/firebase/).
 - **Reactivity**: PouchDB exposes a changes feed. SignalDB gives you reactive queries that integrate with your framework's signals.
+
+For a detailed comparison, including how to sync SignalDB with CouchDB, see [SignalDB vs PouchDB](/signaldb-vs-pouchdb/).
 
 **Choose PouchDB if** you run (or want to run) CouchDB. **Choose SignalDB if** you already have an API that does not speak the CouchDB protocol.
 
@@ -96,7 +100,7 @@ For a detailed one-to-one comparison with code examples, see [SignalDB vs RxDB](
 [WatermelonDB](https://watermelondb.dev/) is built for React and React Native apps with large datasets. It uses SQLite on mobile, loads data lazily, and is optimized to keep app launch fast with tens of thousands of records. Sync works through a protocol that you implement on your backend.
 
 **How SignalDB differs:**
-- **Platform focus**: WatermelonDB is mobile-first. SignalDB targets web apps today; proper React Native support is planned for SignalDB v2.
+- **Platform focus**: WatermelonDB is mobile-first. SignalDB is web-first and also runs in React Native and Expo through the [SQLite adapter](/reference/sqlite/) (see the [React Native guide](/guides/react-native/)).
 - **Framework**: WatermelonDB is optimized for React. SignalDB works with any framework that has signals.
 
 **Choose WatermelonDB if** you build a React Native app with a lot of local data. **Choose SignalDB if** you build a web app with Angular, Vue, Solid, Svelte, React or another framework.
@@ -113,15 +117,17 @@ For a detailed one-to-one comparison with code examples, see [SignalDB vs RxDB](
 
 ## SignalDB vs. TanStack DB
 
-[TanStack DB](https://tanstack.com/db) extends TanStack Query with normalized collections, live queries and optimistic mutations. Data is loaded into collections from TanStack Query or from sync engines, and queried with a SQL-like query builder that supports joins. TanStack DB is currently in **beta**.
+[TanStack DB](https://tanstack.com/db) extends TanStack Query with normalized collections, live queries and optimistic mutations. Data is loaded into collections from TanStack Query or from sync engines, and queried with a SQL-like query builder that supports joins. TanStack DB is at a **1.0 release candidate** (December 2026).
 
 **How SignalDB differs:**
-- **Persistence and offline**: SignalDB persists every collection locally (IndexedDB, OPFS, localStorage) and queues changes for sync, so the app works offline. TanStack DB focuses on the in-memory client store; data is loaded through collection types such as TanStack Query, ElectricSQL, PowerSync or RxDB, which are also responsible for persistence.
+- **Persistence and offline**: SignalDB persists every collection locally (IndexedDB, OPFS, localStorage) and queues changes for sync, so the app works offline. TanStack DB keeps collections in memory by default; persistence (IndexedDB, localStorage, SQLite) and a durable outbox for offline writes are opt-in packages, and data is loaded through collection types such as TanStack Query, Electric, PowerSync or RxDB.
 - **Ecosystem**: TanStack DB integrates tightly with TanStack Query. SignalDB is independent of your data-fetching library.
 - **Relationships**: TanStack DB expresses joins inside its query builder. SignalDB keeps each query on one collection and composes related queries in your code, with `transformAll` to load related items in bulk (see [Relationships](/relationships/)). Both can express the same relationships; filtering by a related field takes an extra query in SignalDB.
 - **Incremental updates**: TanStack DB evaluates live queries, including joins, with a differential dataflow engine. SignalDB updates a live query from a description of each write, so a write costs the size of the change rather than the size of the data; `transformAll` reruns over the query's result when its related data changes.
 
-**Choose TanStack DB if** your app already uses TanStack Query and you want live queries with joins on top of it. **Choose SignalDB if** you need local persistence and offline support with your own backend.
+**Choose TanStack DB if** your app already uses TanStack Query and you want live queries with joins on top of it. **Choose SignalDB if** you want persistence, offline writes and sync with your own backend out of the box, independent of a data-fetching library.
+
+For a detailed one-to-one comparison with code examples, see [SignalDB vs TanStack DB](/signaldb-vs-tanstack-db/).
 
 ## Alternatives to RxDB
 
