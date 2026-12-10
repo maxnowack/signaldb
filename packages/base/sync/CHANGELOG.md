@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+* `dispose()` now runs the cleanup function that `registerRemoteChange` returned for each collection, as `pauseSync`, `pauseAll` and `removeCollection` already did. Before, a WebSocket subscription or polling interval registered there kept running after `dispose()`; you no longer need to call `pauseAll()` first. A cleanup that throws is reported to `onError` and doesn't keep the other cleanups from running.
+
 ## [2.1.0] - 2026-12-02
 
 ### Added

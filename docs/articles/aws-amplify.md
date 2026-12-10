@@ -228,7 +228,7 @@ syncManager.addCollection(Todos, {
 await syncManager.syncAll()
 ```
 
-Polling through `registerRemoteChange` has an advantage over a plain timer: the `SyncManager` stops it when the collection's sync is paused (`pauseSync`, `pauseAll`, `removeCollection`), and with a [sync coordinator for several tabs](/sync/multiple-tabs/) only the leading tab polls. Choose the interval by how fresh other users' changes need to be; your own changes are pushed right away and never wait for it.
+Polling through `registerRemoteChange` has an advantage over a plain timer: the `SyncManager` stops it when the collection's sync is paused or removed, or the sync manager is disposed (`pauseSync`, `pauseAll`, `removeCollection`, `dispose`), and with a [sync coordinator for several tabs](/sync/multiple-tabs/) only the leading tab polls. Choose the interval by how fresh other users' changes need to be; your own changes are pushed right away and never wait for it.
 
 Leaving `owner_id` out of `columns` keeps it out of the local items, so the database fills it with its `auth.uid()` default on insert and updates never overwrite it.
 
@@ -236,7 +236,7 @@ Leaving `owner_id` out of `columns` keeps it out of the local items, so the data
 
 - **Last change wins**: when two clients edit the same record, the change pushed last wins on the server; SignalDB replays its local changes on the newest server data, so a stale local copy does not overwrite fields it never touched in an update. If you need field-level merges or a review step, implement them in your backend (an AppSync resolver or a Postgres function).
 - **Full pulls**: the examples pull every record the user can read. That is simple and catches deletions, and it fits the per-user datasets typical for Amplify apps. For larger tables, return `{ changes }` from `pull` and use `lastFinishedSyncStart` to fetch only what changed, which needs a way to learn about deletions (for example soft deletes).
-- **Authorization**: the local database holds what the signed-in user was allowed to read. On sign-out, stop syncing (`await syncManager.pauseAll()`, then `await syncManager.dispose()`) and delete the local database before another user signs in on the same device.
+- **Authorization**: the local database holds what the signed-in user was allowed to read. On sign-out, stop syncing with `await syncManager.dispose()` and delete the local database before another user signs in on the same device.
 - **Asset caching**: SignalDB keeps the data offline; for the app itself to load offline, add a Service Worker (see the [offline-first guide](/offline-first/)).
 
 ## Frequently Asked Questions

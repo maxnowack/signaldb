@@ -448,6 +448,16 @@ export default class SyncManager<
     for (const name of this.collections.keys()) {
       this.detachSyncListeners(name)
     }
+    this.listeningCollections.clear()
+    await Promise.all(Array.from(this.collections, async ([name, parameters]) => {
+      if (!parameters.cleanupFunction) return
+      this.collections.set(name, { ...parameters, cleanupFunction: undefined })
+      try {
+        await parameters.cleanupFunction()
+      } catch (error) {
+        this.options.onError?.(parameters.options, error as Error)
+      }
+    }))
     this.collections.clear()
     this.syncQueues.clear()
     this.scheduledPushes.clear()

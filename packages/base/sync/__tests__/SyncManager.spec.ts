@@ -2451,3 +2451,48 @@ it('should reject an AutoFetchCollection, but keep syncing a plain collection on
 
   await syncManager.dispose()
 })
+
+it('runs the remote change cleanup of every collection on dispose', async () => {
+  const cleanup = vi.fn()
+  const syncManager = new SyncManager<any, any>({
+    pull: vi.fn(() => Promise.resolve({ items: [] })),
+    push: vi.fn(),
+    autostart: false,
+    registerRemoteChange: () => cleanup,
+  })
+  const collection = withAsyncQueries(new Collection<TestItem, string, any>())
+  syncManager.addCollection(collection, { name: 'test' })
+  await syncManager.startSync('test')
+
+  await syncManager.dispose()
+
+  expect(cleanup).toHaveBeenCalledTimes(1)
+})
+
+it('runs the remaining cleanups on dispose and reports one that throws', async () => {
+  const error = new Error('cleanup failed')
+  const failingCleanup = vi.fn(() => Promise.reject(error))
+  const cleanup = vi.fn()
+  const onError = vi.fn()
+  const syncManager = new SyncManager<any, any>({
+    pull: vi.fn(() => Promise.resolve({ items: [] })),
+    push: vi.fn(),
+    autostart: false,
+    onError,
+    registerRemoteChange: ({ name }) => (name === 'failing' ? failingCleanup : cleanup),
+  })
+  syncManager.addCollection(withAsyncQueries(new Collection<TestItem, string, any>()), {
+    name: 'failing',
+  })
+  syncManager.addCollection(withAsyncQueries(new Collection<TestItem, string, any>()), {
+    name: 'test',
+  })
+  await syncManager.startAll()
+
+  await syncManager.dispose()
+
+  expect(failingCleanup).toHaveBeenCalledTimes(1)
+  expect(cleanup).toHaveBeenCalledTimes(1)
+  expect(onError).toHaveBeenCalledTimes(1)
+  expect(onError).toHaveBeenCalledWith({ name: 'failing' }, error)
+})
