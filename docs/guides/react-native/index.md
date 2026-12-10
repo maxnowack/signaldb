@@ -4,20 +4,20 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/guides/react-native/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/guides/react-native/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Use SignalDB with React Native
 - - meta
-  - name: og:description
-    content: Learn how to use SignalDB in a React Native or Expo app. This guide covers the setup, persisting collections in SQLite on the device, keeping queries off the JS thread, and the pitfalls specific to Hermes and the app lifecycle.
+  - property: og:description
+    content: 'Use SignalDB in a React Native or Expo app: setup, persisting collections in SQLite, keeping queries off the JS thread, and pitfalls specific to Hermes.'
 - - meta
   - name: description
-    content: Learn how to use SignalDB in a React Native or Expo app. This guide covers the setup, persisting collections in SQLite on the device, keeping queries off the JS thread, and the pitfalls specific to Hermes and the app lifecycle.
+    content: 'Use SignalDB in a React Native or Expo app: setup, persisting collections in SQLite, keeping queries off the JS thread, and pitfalls specific to Hermes.'
 - - meta
   - name: keywords
     content: SignalDB, React Native, Expo, Hermes, SQLite, expo-sqlite, offline-first, mobile, persistence, storage adapter, react-native-worklets, WorkerDataAdapter, reactivity, Maverick Signals

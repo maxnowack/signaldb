@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/guides/electron/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/guides/electron/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Use SignalDB with Electron
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to use SignalDB in an Electron app. The main process owns the data, and the main process and every window work with live collections on it.
 - - meta
   - name: description

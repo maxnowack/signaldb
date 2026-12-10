@@ -1,19 +1,20 @@
 ---
+title: 'Meteor Tracker: Reactivity Adapter for Meteor'
 head:
 - - link
   - rel: canonical
     href: https://signaldb.js.org/reference/meteor/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/meteor/
 - - meta
-  - name: og:title
-    content: '@signaldb/meteor - SignalDB Reactivity Adapter for Meteor Tracker'
+  - property: og:title
+    content: 'Meteor Tracker: Reactivity Adapter for Meteor | SignalDB'
 - - meta
-  - name: og:description
+  - property: og:description
     content: Discover how to integrate Meteor Tracker with SignalDB using the reactivity adapter for seamless reactive database integration.
 - - meta
   - name: description

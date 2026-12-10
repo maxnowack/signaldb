@@ -4,20 +4,20 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/sync/createsynccoordinator/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/sync/createsynccoordinator/
 - - meta
-  - name: og:title
+  - property: og:title
     content: createSyncCoordinator | SignalDB
 - - meta
-  - name: og:description
-    content: Reference for createSyncCoordinator in @signaldb/sync, which lets the SyncManagers of several browser tabs or windows sync once per browser through the Web Locks API.
+  - property: og:description
+    content: 'Reference for createSyncCoordinator in @signaldb/sync: let the SyncManagers of several tabs or windows sync once per browser via the Web Locks API.'
 - - meta
   - name: description
-    content: Reference for createSyncCoordinator in @signaldb/sync, which lets the SyncManagers of several browser tabs or windows sync once per browser through the Web Locks API.
+    content: 'Reference for createSyncCoordinator in @signaldb/sync: let the SyncManagers of several tabs or windows sync once per browser via the Web Locks API.'
 - - meta
   - name: keywords
     content: SignalDB, createSyncCoordinator, SyncCoordinator, multiple tabs, SharedWorker, Web Locks, leader election, SyncManager, sync once per browser

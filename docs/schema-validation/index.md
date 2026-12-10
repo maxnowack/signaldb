@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/schema-validation/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/schema-validation/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Schema Validation | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Discover how SignalDB supports schema validation using custom validation events and Zod integration for robust, type-safe data.
 - - meta
   - name: description

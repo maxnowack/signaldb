@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/core/createstorageadapter/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/core/createstorageadapter/
 - - meta
-  - name: og:title
+  - property: og:title
     content: createStorageAdapter | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to implement custom storage adapters for SignalDB to meet specific requirements on a practical example using the File System.
 - - meta
   - name: description

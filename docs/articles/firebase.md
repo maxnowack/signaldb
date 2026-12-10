@@ -5,20 +5,20 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/firebase/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/firebase/
 - - meta
-  - name: og:title
+  - property: og:title
     content: 'Firebase Offline Persistence with a Reactive Local Database'
 - - meta
-  - name: og:description
-    content: 'Firestore''s offline persistence vs. a reactive local database: how to combine Firebase with SignalDB for offline-first data, optimistic UI and reactive queries in your framework.'
+  - property: og:description
+    content: 'Firestore''s offline persistence vs. a reactive local database: how to combine Firebase with SignalDB for offline-first data, optimistic UI and reactive queries.'
 - - meta
   - name: description
-    content: 'Firestore''s offline persistence vs. a reactive local database: how to combine Firebase with SignalDB for offline-first data, optimistic UI and reactive queries in your framework.'
+    content: 'Firestore''s offline persistence vs. a reactive local database: how to combine Firebase with SignalDB for offline-first data, optimistic UI and reactive queries.'
 - - meta
   - name: keywords
     content: Firebase, SignalDB, reactive local databases, real-time sync, app development, JavaScript, cloud database, local-first, performance optimization, user experience, data synchronization, mobile apps, development trends, data security

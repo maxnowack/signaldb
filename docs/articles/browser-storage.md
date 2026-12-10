@@ -5,20 +5,20 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/browser-storage/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/browser-storage/
 - - meta
-  - name: og:title
+  - property: og:title
     content: 'localStorage vs IndexedDB vs OPFS: Browser Storage Compared'
 - - meta
-  - name: og:description
-    content: Compare localStorage, IndexedDB and the Origin Private File System (OPFS) by API, capacity, performance and persistence, and learn when to use which, with code examples.
+  - property: og:description
+    content: IndexedDB vs localStorage vs OPFS compared by API, capacity, performance and persistence, with code examples and when to use which.
 - - meta
   - name: description
-    content: Compare localStorage, IndexedDB and the Origin Private File System (OPFS) by API, capacity, performance and persistence, and learn when to use which, with code examples.
+    content: IndexedDB vs localStorage vs OPFS compared by API, capacity, performance and persistence, with code examples and when to use which.
 - - meta
   - name: keywords
     content: indexeddb vs localstorage, localstorage vs indexeddb, opfs, origin private file system, browser storage, client-side storage, indexeddb wrapper, indexeddb library, storage quota, navigator.storage.persist, SignalDB

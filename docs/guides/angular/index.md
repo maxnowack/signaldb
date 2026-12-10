@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/guides/angular/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/guides/angular/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Use SignalDB in Angular
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to integrate SignalDB into your Angular application. This guide covers the initial setup and building a component with real-time updates.
 - - meta
   - name: description

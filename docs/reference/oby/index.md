@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/oby/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/oby/
 - - meta
-  - name: og:title
+  - property: og:title
     content: '@signaldb/oby - SignalDB Reactivity Adapter for oby'
 - - meta
-  - name: og:description
+  - property: og:description
     content: Discover how to integrate oby with SignalDB using the reactivity adapter for seamless reactive database integration.
 - - meta
   - name: description

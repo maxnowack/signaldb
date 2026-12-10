@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/sjs/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/sjs/
 - - meta
-  - name: og:title
+  - property: og:title
     content: '@signaldb/sjs - SignalDB Reactivity Adapter for S.js'
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to integrate SignalDB with the S.js reactivity library. This guide covers installation, usage, and how to handle scope limitations with S.js.
 - - meta
   - name: description

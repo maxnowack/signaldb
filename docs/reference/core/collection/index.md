@@ -1,23 +1,24 @@
 ---
+title: 'Collection API: Reactive Queries and Writes'
 head:
 - - link
   - rel: canonical
     href: https://signaldb.js.org/reference/core/collection/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/core/collection/
 - - meta
-  - name: og:title
-    content: Collection | SignalDB
+  - property: og:title
+    content: 'Collection API: Reactive Queries and Writes | SignalDB'
 - - meta
-  - name: og:description
-    content: Learn about the SignalDB Collection class, a flexible and reactive way to manage and manipulate schemaless data with support for data adapters, storage adapters and transformations.
+  - property: og:description
+    content: 'API reference of the SignalDB Collection class: reactive queries, inserts, updates and removals, with data adapters, storage adapters and transforms.'
 - - meta
   - name: description
-    content: Learn about the SignalDB Collection class, a flexible and reactive way to manage and manipulate schemaless data with support for data adapters, storage adapters and transformations.
+    content: 'API reference of the SignalDB Collection class: reactive queries, inserts, updates and removals, with data adapters, storage adapters and transforms.'
 - - meta
   - name: keywords
     content: SignalDB, Collection, data management, reactive collections, data adapters, storage adapters, TypeScript, JavaScript, schemaless data, field-level reactivity, batch operations

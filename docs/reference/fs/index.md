@@ -1,19 +1,20 @@
 ---
+title: 'File System Adapter: Persist Collections in Node.js'
 head:
 - - link
   - rel: canonical
     href: https://signaldb.js.org/reference/fs/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/fs/
 - - meta
-  - name: og:title
-    content: '@signaldb/fs | SignalDB'
+  - property: og:title
+    content: 'File System Adapter: Persist Collections in Node.js | SignalDB'
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to use the Filesystem Adapter in SignalDB for data persistence in a Node.js environment.
 - - meta
   - name: description

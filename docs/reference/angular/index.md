@@ -1,19 +1,20 @@
 ---
+title: 'Angular Signals: Reactivity Adapter for Angular'
 head:
 - - link
   - rel: canonical
     href: https://signaldb.js.org/reference/angular/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/angular/
 - - meta
-  - name: og:title
-    content: '@signaldb/angular - SignalDB Reactivity Adapter for Angular Signals'
+  - property: og:title
+    content: 'Angular Signals: Reactivity Adapter for Angular | SignalDB'
 - - meta
-  - name: og:description
+  - property: og:description
     content: Discover how SignalDB integrates with Angular's signals to enhance reactivity and performance in Angular applications using the reactivity adapter.
 - - meta
   - name: description

@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/core/reactivetransaction/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/core/reactivetransaction/
 - - meta
-  - name: og:title
+  - property: og:title
     content: reactiveTransaction | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Group several writes that belong to one operation so every reactive scope updates once, at the end, instead of once per write phase.
 - - meta
   - name: description

@@ -4,9 +4,13 @@ import path from 'path'
 import { createRequire } from 'module'
 import { withMermaid } from 'vitepress-plugin-mermaid'
 import llmstxt from 'vitepress-plugin-llms'
+import type { HeadConfig, PageData } from 'vitepress'
 
 const require = createRequire(import.meta.url)
 const package_ = require('../../packages/base/core/package.json')
+
+const siteUrl = 'https://signaldb.js.org'
+const author = { '@type': 'Person', 'name': 'Max Nowack', 'url': 'https://nowack.dev' }
 
 // The frozen v1 documentation, built into `docs/public/v1` by
 // `npm run docs:build-v1` (see .scripts/build-v1-docs.js). It is not in the
@@ -45,7 +49,59 @@ function serveV1DirectoryIndexes() {
  * @returns The HTML string for the redirect.
  */
 function buildRedirectHtml(to: string) {
-  return `<!DOCTYPE html><html><title>Redirecting...</title><meta http-equiv="refresh" content="0; url=${to}"><link rel="canonical" href="${to}"><body><a href="${to}">Redirecting...</a></body></html>`
+  return `<!DOCTYPE html><html><title>Redirecting...</title><meta http-equiv="refresh" content="0; url=${to}"><link rel="canonical" href="${siteUrl}${to}"><body><a href="${to}">Redirecting...</a></body></html>`
+}
+
+/**
+ * Reads the meta description a page declares in its frontmatter `head`.
+ * @param pageData - The page's data.
+ * @returns The description, or `undefined` if the page declares none.
+ */
+function getPageDescription(pageData: PageData) {
+  const head = (pageData.frontmatter.head ?? []) as HeadConfig[]
+  const entry = head.find(([tag, attributes]) => tag === 'meta' && attributes.name === 'description')
+  return entry?.[1].content
+}
+
+/**
+ * Builds the schema.org data for a page: the software itself on the home page,
+ * a `TechArticle` for every article.
+ * @param pageData - The page's data.
+ * @param title - The page's rendered title.
+ * @returns The JSON-LD object, or `undefined` for pages that carry none.
+ */
+function buildStructuredData(pageData: PageData, title: string) {
+  if (pageData.relativePath === 'index.md') {
+    return {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareSourceCode',
+      'name': 'SignalDB',
+      'description': getPageDescription(pageData),
+      'url': `${siteUrl}/`,
+      'image': `${siteUrl}/og-image.png`,
+      'codeRepository': 'https://github.com/maxnowack/signaldb',
+      'programmingLanguage': ['TypeScript', 'JavaScript'],
+      'runtimePlatform': ['Browser', 'Node.js', 'React Native'],
+      'license': 'https://opensource.org/licenses/MIT',
+      'version': package_.version,
+      author,
+    }
+  }
+  if (!pageData.filePath.startsWith('articles/')) return
+  const url = `${siteUrl}/${pageData.relativePath.replace(/index\.md$/, '')}`
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    'headline': pageData.title,
+    'name': title,
+    'description': getPageDescription(pageData),
+    url,
+    'mainEntityOfPage': url,
+    'image': `${siteUrl}/og-image.png`,
+    ...(pageData.lastUpdated && { dateModified: new Date(pageData.lastUpdated).toISOString() }),
+    author,
+    'publisher': author,
+  }
 }
 
 // Pages that stay reachable from the navigation but are kept out of the search
@@ -163,6 +219,7 @@ export default withMermaid({
         },
         {
           text: 'Guides',
+          link: '/guides/',
           collapsed: false,
           items: [
             { text: 'Angular', link: '/guides/angular/' },
@@ -318,10 +375,16 @@ export default withMermaid({
     ['link', { rel: 'mask-icon', href: '/safari-pinned-tab.svg', color: '#0367e9' }],
     ['meta', { name: 'msapplication-TileColor', content: '#0367e9' }],
     ['meta', { name: 'theme-color', content: '#ffffff' }],
+    ['meta', { property: 'og:site_name', content: 'SignalDB' }],
+    ['meta', { property: 'og:image', content: `${siteUrl}/og-image.png` }],
+    ['meta', { property: 'og:image:width', content: '1200' }],
+    ['meta', { property: 'og:image:height', content: '630' }],
+    ['meta', { property: 'og:image:alt', content: 'SignalDB – Reactive Local-First JavaScript Database' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
   ],
 
   sitemap: {
-    hostname: 'https://signaldb.js.org',
+    hostname: siteUrl,
     lastmodDateOnly: true,
     transformItems(items) {
       const exclude = new Set([
@@ -331,16 +394,19 @@ export default withMermaid({
         '/examples/firebase',
         '/examples/replication-http',
         '/examples/supabase',
-        'guides/',
         'integrations/',
       ])
       return items.filter(item => !exclude.has(item.url) && !isNoindexPage(item.url))
     },
   },
 
-  transformHead({ pageData }) {
-    if (!isNoindexPage(pageData.relativePath)) return
-    return [['meta', { name: 'robots', content: 'noindex, follow' }]]
+  transformHead({ pageData, title }) {
+    if (isNoindexPage(pageData.relativePath)) {
+      return [['meta', { name: 'robots', content: 'noindex, follow' }]]
+    }
+    const structuredData = buildStructuredData(pageData, title)
+    if (!structuredData) return
+    return [['script', { type: 'application/ld+json' }, JSON.stringify(structuredData)]]
   },
 
   buildEnd: async () => {

@@ -1,19 +1,20 @@
 ---
+title: 'SyncManager: Sync Collections with Any Backend'
 head:
 - - link
   - rel: canonical
     href: https://signaldb.js.org/reference/sync/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/sync/
 - - meta
-  - name: og:title
-    content: '@signaldb/sync | SignalDB'
+  - property: og:title
+    content: 'SyncManager: Sync Collections with Any Backend | SignalDB'
 - - meta
-  - name: og:description
+  - property: og:description
     content: Explore the `SyncManager` class in SignalDB with all the details you need to efficiently manage data synchronization between local storage and remote sources.
 - - meta
   - name: description

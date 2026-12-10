@@ -1,19 +1,20 @@
 ---
+title: 'Electron: SignalDB in the Main Process'
 head:
 - - link
   - rel: canonical
     href: https://signaldb.js.org/reference/electron/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/electron/
 - - meta
-  - name: og:title
-    content: '@signaldb/electron | SignalDB'
+  - property: og:title
+    content: 'Electron: SignalDB in the Main Process | SignalDB'
 - - meta
-  - name: og:description
+  - property: og:description
     content: API reference for @signaldb/electron — runs SignalDB's data layer in the Electron main process and connects every window to it through a MessagePort.
 - - meta
   - name: description

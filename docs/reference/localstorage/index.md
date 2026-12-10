@@ -1,19 +1,20 @@
 ---
+title: 'localStorage Adapter: Persist Collections in the Browser'
 head:
 - - link
   - rel: canonical
     href: https://signaldb.js.org/reference/localstorage/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/localstorage/
 - - meta
-  - name: og:title
-    content: '@signaldb/localstorage | SignalDB'
+  - property: og:title
+    content: 'localStorage Adapter: Persist Collections in the Browser | SignalDB'
 - - meta
-  - name: og:description
+  - property: og:description
     content: Discover how to use the localStorage Adapter in SignalDB for straightforward and efficient browser data storage.
 - - meta
   - name: description

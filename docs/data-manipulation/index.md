@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/data-manipulation/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/data-manipulation/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Data Manipulation | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to manipulate data in SignalDB. This guide covers methods such as `.insert()`, `.updateOne()`, `.updateMany()`, `.removeOne()`, and `.removeMany()`.
 - - meta
   - name: description

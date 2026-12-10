@@ -5,16 +5,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/opfs/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/opfs/
 - - meta
-  - name: og:title
+  - property: og:title
     content: 'OPFS Adapter: Store Data in the Origin Private File System | SignalDB'
 - - meta
-  - name: og:description
+  - property: og:description
     content: What OPFS (Origin Private File System) is, how it compares to localStorage and IndexedDB, and how to persist SignalDB collections in OPFS with @signaldb/opfs.
 - - meta
   - name: description

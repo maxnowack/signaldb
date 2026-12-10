@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reactivity/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reactivity/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Reactivity & Optimistic UI | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Discover how SignalDB uses reactivity and Optimistic UI to enhance user experience. Learn about signals, real-time updates, and data persistence.
 - - meta
   - name: description

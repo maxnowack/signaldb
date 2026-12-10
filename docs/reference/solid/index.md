@@ -1,19 +1,20 @@
 ---
+title: 'Solid.js Signals: Reactivity Adapter for Solid'
 head:
 - - link
   - rel: canonical
     href: https://signaldb.js.org/reference/solid/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/solid/
 - - meta
-  - name: og:title
-    content: '@signaldb/solid - SignalDB Reactivity Adapter for Solid.js'
+  - property: og:title
+    content: 'Solid.js Signals: Reactivity Adapter for Solid | SignalDB'
 - - meta
-  - name: og:description
+  - property: og:description
     content: Discover how to integrate Solid.js with SignalDB using the reactivity adapter for seamless reactive database integration.
 - - meta
   - name: description

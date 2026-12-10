@@ -1,19 +1,20 @@
 ---
+title: 'MobX: Reactivity Adapter for MobX Observables'
 head:
 - - link
   - rel: canonical
     href: https://signaldb.js.org/reference/mobx/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/mobx/
 - - meta
-  - name: og:title
-    content: '@signaldb/mobx - SignalDB Reactivity Adapter for MobX'
+  - property: og:title
+    content: 'MobX: Reactivity Adapter for MobX Observables | SignalDB'
 - - meta
-  - name: og:description
+  - property: og:description
     content: Discover how to integrate MobX with SignalDB using the reactivity adapter for seamless reactive database integration.
 - - meta
   - name: description

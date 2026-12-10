@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/offline-first/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/offline-first/
 - - meta
-  - name: og:title
+  - property: og:title
     content: 'Offline-First Databases for JavaScript: How They Work and Which to Choose'
 - - meta
-  - name: og:description
+  - property: og:description
     content: What an offline-first database is, how sync and conflict resolution work, and how SignalDB, RxDB, Dexie.js, PouchDB, WatermelonDB, TinyBase and TanStack DB compare.
 - - meta
   - name: description

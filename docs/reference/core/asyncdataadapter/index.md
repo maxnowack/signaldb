@@ -4,20 +4,20 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/core/asyncdataadapter/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/core/asyncdataadapter/
 - - meta
-  - name: og:title
+  - property: og:title
     content: AsyncDataAdapter | SignalDB
 - - meta
-  - name: og:description
-    content: The SignalDB data adapter that answers every query from storage instead of holding the collection in memory — for data that does not fit, or that something else can change.
+  - property: og:description
+    content: The SignalDB data adapter that answers every query from storage instead of memory, for data that does not fit or that something else can change.
 - - meta
   - name: description
-    content: The SignalDB data adapter that answers every query from storage instead of holding the collection in memory — for data that does not fit, or that something else can change.
+    content: The SignalDB data adapter that answers every query from storage instead of memory, for data that does not fit or that something else can change.
 - - meta
   - name: keywords
     content: SignalDB, AsyncDataAdapter, data adapter, asynchronous queries, storage adapter, isLoading, retry, JavaScript, TypeScript

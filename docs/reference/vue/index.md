@@ -5,16 +5,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/vue/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/vue/
 - - meta
-  - name: og:title
+  - property: og:title
     content: 'Vue Signals: SignalDB Reactivity Adapter for Vue.js'
 - - meta
-  - name: og:description
+  - property: og:description
     content: Vue refs and computed work like signals. Learn how @signaldb/vue connects Vue reactivity to SignalDB for reactive database queries in watchEffect and computed.
 - - meta
   - name: description

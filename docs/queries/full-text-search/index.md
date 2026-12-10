@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/queries/full-text-search/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/queries/full-text-search/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Full-Text Search | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to add reactive full-text and fuzzy search to SignalDB with @signaldb/search and a search library of your choice, such as FlexSearch, MiniSearch or uFuzzy.
 - - meta
   - name: description

@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/data-persistence/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/data-persistence/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Storage Adapters | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how Storage Adapters in SignalDB provide an abstraction layer over different storage systems like localStorage, IndexedDB, and remote servers.
 - - meta
   - name: description

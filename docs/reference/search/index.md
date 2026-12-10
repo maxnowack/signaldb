@@ -1,23 +1,24 @@
 ---
+title: 'Search Plugin: Full-Text and Fuzzy Search'
 head:
 - - link
   - rel: canonical
     href: https://signaldb.js.org/reference/search/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/search/
 - - meta
-  - name: og:title
-    content: '@signaldb/search | SignalDB'
+  - property: og:title
+    content: 'Search Plugin: Full-Text and Fuzzy Search | SignalDB'
 - - meta
-  - name: og:description
-    content: API reference of @signaldb/search, the SignalDB plugin that keeps a search index of your choice in sync with a collection and adds reactive full-text and fuzzy search to it.
+  - property: og:description
+    content: 'API reference of @signaldb/search: keep a search index of your choice in sync with a collection and add reactive full-text and fuzzy search.'
 - - meta
   - name: description
-    content: API reference of @signaldb/search, the SignalDB plugin that keeps a search index of your choice in sync with a collection and adds reactive full-text and fuzzy search to it.
+    content: 'API reference of @signaldb/search: keep a search index of your choice in sync with a collection and add reactive full-text and fuzzy search.'
 - - meta
   - name: keywords
     content: SignalDB, @signaldb/search, search plugin, createSearchAdapter, full-text search, fuzzy search, search index, reactive search, FlexSearch, MiniSearch, uFuzzy

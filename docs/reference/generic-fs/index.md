@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/generic-fs/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/generic-fs/
 - - meta
-  - name: og:title
+  - property: og:title
     content: "@signaldb/generic-fs | SignalDB"
 - - meta
-  - name: og:description
+  - property: og:description
     content: Build a SignalDB storage adapter for any file-like backend by implementing a small driver — the shared foundation behind the filesystem and OPFS adapters.
 - - meta
   - name: description

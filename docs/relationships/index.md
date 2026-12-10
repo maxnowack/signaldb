@@ -4,20 +4,20 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/relationships/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/relationships/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Relationships | SignalDB
 - - meta
-  - name: og:description
-    content: Learn how to model one-to-one, one-to-many and many-to-many relationships in SignalDB, resolve them reactively, load them in bulk with transformAll, and filter by related data.
+  - property: og:description
+    content: Model one-to-one, one-to-many and many-to-many relationships in SignalDB, resolve them reactively, load them in bulk and filter by related data.
 - - meta
   - name: description
-    content: Learn how to model one-to-one, one-to-many and many-to-many relationships in SignalDB, resolve them reactively, load them in bulk with transformAll, and filter by related data.
+    content: Model one-to-one, one-to-many and many-to-many relationships in SignalDB, resolve them reactively, load them in bulk and filter by related data.
 - - meta
   - name: keywords
     content: SignalDB, relationships, joins, foreign keys, one-to-many, many-to-many, transformAll, N+1 problem, reactive queries, related data

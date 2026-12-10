@@ -5,16 +5,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/comparison/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/comparison/
 - - meta
-  - name: og:title
+  - property: og:title
     content: 'JavaScript Database Comparison: SignalDB vs RxDB, Dexie.js, PouchDB and more'
 - - meta
-  - name: og:description
+  - property: og:description
     content: An honest comparison of local-first JavaScript databases (SignalDB, RxDB, Dexie.js, PouchDB, WatermelonDB, TinyBase and TanStack DB) and how to choose between them.
 - - meta
   - name: description

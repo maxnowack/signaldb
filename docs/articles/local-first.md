@@ -5,20 +5,20 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/local-first/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/local-first/
 - - meta
-  - name: og:title
+  - property: og:title
     content: 'Local-First Software: Concepts, Sync and Tools for JavaScript'
 - - meta
-  - name: og:description
-    content: What local-first software is, the seven local-first ideals, how local-first apps are built with a local database and a sync engine, the trade-offs, and the JavaScript tools you can use.
+  - property: og:description
+    content: What local-first software is, its seven ideals, how to build it with a local database and a sync engine, the trade-offs and the JavaScript tools to use.
 - - meta
   - name: description
-    content: What local-first software is, the seven local-first ideals, how local-first apps are built with a local database and a sync engine, the trade-offs, and the JavaScript tools you can use.
+    content: What local-first software is, its seven ideals, how to build it with a local database and a sync engine, the trade-offs and the JavaScript tools to use.
 - - meta
   - name: keywords
     content: local-first, local first software, local-first database, local first database, local-first sync, sync engine, local-first apps, local-first web development, local-first JavaScript, offline-first, SignalDB

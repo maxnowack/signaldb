@@ -5,16 +5,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/sync/multiple-tabs/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/sync/multiple-tabs/
 - - meta
-  - name: og:title
+  - property: og:title
     content: 'Multiple Tabs: Sync Once per Browser | SignalDB'
 - - meta
-  - name: og:description
+  - property: og:description
     content: Run SignalDB in several browser tabs on shared data, with one SharedWorker holding the data and one elected tab pulling, pushing and listening for remote changes.
 - - meta
   - name: description

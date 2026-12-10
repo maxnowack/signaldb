@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/core/autofetchdataadapter/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/core/autofetchdataadapter/
 - - meta
-  - name: og:title
+  - property: og:title
     content: AutoFetchDataAdapter | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: The SignalDB data adapter that fetches a query's items from a remote source on demand and drops them again when nothing watches the query any more.
 - - meta
   - name: description

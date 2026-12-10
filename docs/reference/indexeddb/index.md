@@ -1,19 +1,20 @@
 ---
+title: 'IndexedDB Adapter: Persist Collections in IndexedDB'
 head:
 - - link
   - rel: canonical
     href: https://signaldb.js.org/reference/indexeddb/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/indexeddb/
 - - meta
-  - name: og:title
-    content: '@signaldb/indexeddb | SignalDB'
+  - property: og:title
+    content: 'IndexedDB Adapter: Persist Collections in IndexedDB | SignalDB'
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to use the IndexedDB Adapter in SignalDB for robust and efficient browser data storage.
 - - meta
   - name: description

@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/core/utilities/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/core/utilities/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Utilities | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Helper functions exported by @signaldb/core — serializeValue, get, isEqual, modify, randomId, EventEmitter, reactiveOrAsync and unwrap.
 - - meta
   - name: description

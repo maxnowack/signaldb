@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/getting-started/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/getting-started/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Getting Started | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to get started with SignalDB, a client-side, MongoDB-like database with real-time synchronization, TypeScript support, and blazing fast performance.
 - - meta
   - name: description

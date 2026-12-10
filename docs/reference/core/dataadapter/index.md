@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/core/dataadapter/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/core/dataadapter/
 - - meta
-  - name: og:title
+  - property: og:title
     content: DataAdapter | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: The DataAdapter contract in SignalDB — CollectionBackend, QueryOptions, StateChangeCallback and QueryDelta, and what a custom data adapter has to uphold.
 - - meta
   - name: description

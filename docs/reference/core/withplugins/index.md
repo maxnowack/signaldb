@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/core/withplugins/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/core/withplugins/
 - - meta
-  - name: og:title
+  - property: og:title
     content: withPlugins | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to add methods to a SignalDB collection with collection plugins, and how to write a plugin of your own with full TypeScript support.
 - - meta
   - name: description

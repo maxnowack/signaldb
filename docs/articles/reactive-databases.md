@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reactive-databases/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reactive-databases/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Reactive JavaScript Databases and Popular JS Frameworks
 - - meta
-  - name: og:description
+  - property: og:description
     content: Explore how reactive JavaScript databases like SignalDB enhance web applications by integrating with popular frameworks such as Angular, Vue, and Solid.js.
 - - meta
   - name: description

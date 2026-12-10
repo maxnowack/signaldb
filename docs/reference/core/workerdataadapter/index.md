@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/core/workerdataadapter/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/core/workerdataadapter/
 - - meta
-  - name: og:title
+  - property: og:title
     content: WorkerDataAdapter | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Run the SignalDB data layer in a web worker — WorkerDataAdapterHost owns the storage inside the worker, WorkerDataAdapter talks to it from the main thread.
 - - meta
   - name: description

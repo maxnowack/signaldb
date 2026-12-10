@@ -1,19 +1,20 @@
 ---
+title: 'SQLite Adapter: React Native, Expo and Node.js'
 head:
 - - link
   - rel: canonical
     href: https://signaldb.js.org/reference/sqlite/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/sqlite/
 - - meta
-  - name: og:title
-    content: '@signaldb/sqlite | SignalDB'
+  - property: og:title
+    content: 'SQLite Adapter: React Native, Expo and Node.js | SignalDB'
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to persist SignalDB collections in SQLite with @signaldb/sqlite, in React Native with expo-sqlite or op-sqlite and in Node.js with node:sqlite.
 - - meta
   - name: description

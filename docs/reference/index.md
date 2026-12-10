@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Reference | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Explore the comprehensive reference for SignalDB, including core components, integrations, persistence adapters, and reactivity adapters to enhance your projects.
 - - meta
   - name: description

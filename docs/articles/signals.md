@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/signals/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/signals/
 - - meta
-  - name: og:title
+  - property: og:title
     content: 'JavaScript Signals Explained: How They Work, with Examples'
 - - meta
-  - name: og:description
+  - property: og:description
     content: What JavaScript signals are and how they work, with a signal built from scratch, signals vs. observables, framework APIs and the TC39 Signals proposal.
 - - meta
   - name: description

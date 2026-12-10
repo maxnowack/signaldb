@@ -1,23 +1,24 @@
 ---
+title: 'Cursor API: Reactive Query Results'
 head:
 - - link
   - rel: canonical
     href: https://signaldb.js.org/reference/core/cursor/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/core/cursor/
 - - meta
-  - name: og:title
-    content: Cursor | SignalDB
+  - property: og:title
+    content: 'Cursor API: Reactive Query Results | SignalDB'
 - - meta
-  - name: og:description
-    content: Cursors in SignalDB are a pointer to a specific set of rows. They provide an interface to interact with items while offering capabilities like reactivity, transformation, observation of changes, and more.
+  - property: og:description
+    content: 'API reference of the SignalDB Cursor: read query results reactively, count, transform and observe changes to a set of items.'
 - - meta
   - name: description
-    content: Cursors in SignalDB are a pointer to a specific set of rows. They provide an interface to interact with items while offering capabilities like reactivity, transformation, observation of changes, and more.
+    content: 'API reference of the SignalDB Cursor: read query results reactively, count, transform and observe changes to a set of items.'
 - - meta
   - name: keywords
     content: SignalDB, Cursor, reactive, transformation, observation, reactivity, JavaScript, TypeScript, database, reactivity, reactivity adapters, field-level reactivity

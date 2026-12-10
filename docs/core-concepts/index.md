@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/core-concepts/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/core-concepts/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Core Concepts | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn about the core concepts of SignalDB, including collections, schema-less data storage, optimistic UI, signals and reactivity and data persistence.
 - - meta
   - name: description

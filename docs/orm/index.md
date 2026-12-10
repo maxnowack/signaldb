@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/orm/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/orm/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Object-Relational Mapping (ORM) | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to use SignalDB for ORM-like functionality with reactive relationships, instance methods, and TypeScript support.
 - - meta
   - name: description

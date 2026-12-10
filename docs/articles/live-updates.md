@@ -5,20 +5,20 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/live-updates/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/live-updates/
 - - meta
-  - name: og:title
+  - property: og:title
     content: 'Live Updates in Web Apps: Server Push and Frontend Reactivity'
 - - meta
-  - name: og:description
-    content: 'What live updates are, how server push and frontend reactivity work together, and how a reactive local database like SignalDB updates the UI automatically when data changes.'
+  - property: og:description
+    content: 'What live updates are, how server push and frontend reactivity work together, and how a reactive local database updates the UI when data changes.'
 - - meta
   - name: description
-    content: 'What live updates are, how server push and frontend reactivity work together, and how a reactive local database like SignalDB updates the UI automatically when data changes.'
+    content: 'What live updates are, how server push and frontend reactivity work together, and how a reactive local database updates the UI when data changes.'
 - - meta
   - name: keywords
     content: live updates, real-time data, frontend reactivity, server-sent updates, WebSockets, SignalDB, AJAX, Comet, long polling, virtual DOM, state management, reactive programming, web applications, JavaScript frameworks

@@ -5,16 +5,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/supabase/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/supabase/
 - - meta
-  - name: og:title
+  - property: og:title
     content: 'Offline-First Supabase: Optimistic UI with a Local Database'
 - - meta
-  - name: og:description
+  - property: og:description
     content: 'Supabase has no built-in offline support. Learn how to add offline-first sync and optimistic UI to a Supabase app with a reactive local database like SignalDB.'
 - - meta
   - name: description

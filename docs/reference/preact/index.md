@@ -5,16 +5,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/preact/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/preact/
 - - meta
-  - name: og:title
+  - property: og:title
     content: '@preact/signals-core: SignalDB Reactivity Adapter for Preact Signals'
 - - meta
-  - name: og:description
+  - property: og:description
     content: What @preact/signals-core is and how @signaldb/preact connects Preact Signals to SignalDB for reactive database queries in effect() and computed().
 - - meta
   - name: description

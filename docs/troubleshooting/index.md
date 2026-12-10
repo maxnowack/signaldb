@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/troubleshooting/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/troubleshooting/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Troubleshooting SignalDB - Common Issues and Solutions
 - - meta
-  - name: og:description
+  - property: og:description
     content: Find solutions for SignalDB issues, from installation and instance creation to data persistence and reactivity challenges, in this troubleshooting guide.
 - - meta
   - name: description

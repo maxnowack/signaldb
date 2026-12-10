@@ -4,20 +4,20 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/data-persistence/migrations/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/data-persistence/migrations/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Schema Migrations | SignalDB
 - - meta
-  - name: og:description
-    content: Learn how to evolve the shape of your SignalDB data over time, by re-fetching synced data under a versioned name, migrating local data on startup, or upgrading the storage layout.
+  - property: og:description
+    content: 'Evolve the shape of your SignalDB data: re-fetch synced data under a versioned name, migrate local data on startup, or upgrade the storage layout.'
 - - meta
   - name: description
-    content: Learn how to evolve the shape of your SignalDB data over time, by re-fetching synced data under a versioned name, migrating local data on startup, or upgrading the storage layout.
+    content: 'Evolve the shape of your SignalDB data: re-fetch synced data under a versioned name, migrate local data on startup, or upgrade the storage layout.'
 - - meta
   - name: keywords
     content: schema migration, data migration, versioning, SignalDB, IndexedDB, onUpgrade, local-first, sync, schema changes

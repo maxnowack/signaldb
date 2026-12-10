@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/guides/vue/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/guides/vue/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Using SignalDB with Vue
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to integrate SignalDB into your Vue project. This guide covers the initial setup and using SignalDB with Vue’s reactivity system.
 - - meta
   - name: description

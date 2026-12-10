@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/core/createreactivityadapter/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/core/createreactivityadapter/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Custom Reactivity Adapters for SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to create custom reactivity adapters for SignalDB. This guide provides an overview of the reactivity adapter interface and includes code examples.
 - - meta
   - name: description

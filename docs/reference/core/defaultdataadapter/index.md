@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/core/defaultdataadapter/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/core/defaultdataadapter/
 - - meta
-  - name: og:title
+  - property: og:title
     content: DefaultDataAdapter | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: The default SignalDB data adapter — keeps collections in memory on the main thread, answers queries synchronously and persists writes in the background.
 - - meta
   - name: description

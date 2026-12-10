@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/devtools/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/devtools/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Developer Tools | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to use the developer tools in SignalDB to debug and inspect the state of your SignalDB instance at runtime.
 - - meta
   - name: description

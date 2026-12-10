@@ -1,19 +1,20 @@
 ---
+title: 'Svelte 5 Runes: Reactivity Adapter for Svelte'
 head:
 - - link
   - rel: canonical
     href: https://signaldb.js.org/reference/svelte/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/svelte/
 - - meta
-  - name: og:title
-    content: '@signaldb/svelte - SignalDB Reactivity Adapter for Svelte 5'
+  - property: og:title
+    content: 'Svelte 5 Runes: Reactivity Adapter for Svelte | SignalDB'
 - - meta
-  - name: og:description
+  - property: og:description
     content: Discover how SignalDB integrates with Svelte 5 to enhance reactivity and performance in Svelte applications using the reactivity adapter.
 - - meta
   - name: description

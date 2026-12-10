@@ -5,20 +5,20 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/sync/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/sync/
 - - meta
-  - name: og:title
+  - property: og:title
     content: 'Sync Engine: Sync SignalDB with Any Backend'
 - - meta
-  - name: og:description
-    content: 'SignalDB includes a sync engine for local-first apps: push and pull changes with any backend (REST, GraphQL, WebSockets), with offline queueing and conflict resolution.'
+  - property: og:description
+    content: 'A sync engine for local-first apps: push and pull changes with any backend (REST, GraphQL, WebSockets), with offline queueing and conflict resolution.'
 - - meta
   - name: description
-    content: 'SignalDB includes a sync engine for local-first apps: push and pull changes with any backend (REST, GraphQL, WebSockets), with offline queueing and conflict resolution.'
+    content: 'A sync engine for local-first apps: push and pull changes with any backend (REST, GraphQL, WebSockets), with offline queueing and conflict resolution.'
 - - meta
   - name: keywords
     content: SignalDB, synchronization, SyncManager, local-first synchronization, on-demand fetching, data consistency, backend integration, conflict resolution, real-time updates, REST API, GraphQL, data sync

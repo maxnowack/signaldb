@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/guides/svelte/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/guides/svelte/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Using SignalDB with Svelte 5
 - - meta
-  - name: og:description
+  - property: og:description
     content: Discover how to integrate SignalDB into your Svelte project. This guide covers the initial setup and building a reactive component with Svelte runes.
 - - meta
   - name: description

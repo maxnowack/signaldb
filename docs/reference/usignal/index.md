@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/usignal/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/usignal/
 - - meta
-  - name: og:title
+  - property: og:title
     content: '@signaldb/usignal - SignalDB Reactivity Adapter for µsignal'
 - - meta
-  - name: og:description
+  - property: og:description
     content: Discover how to integrate µsignal with SignalDB using the reactivity adapter for seamless reactive database integration.
 - - meta
   - name: description

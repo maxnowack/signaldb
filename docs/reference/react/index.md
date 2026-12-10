@@ -5,20 +5,20 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/reference/react/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/reference/react/
 - - meta
-  - name: og:title
+  - property: og:title
     content: '@signaldb/react: React Bindings for SignalDB'
 - - meta
-  - name: og:description
-    content: How createUseReactivityHook from @signaldb/react turns the effect function of a signal library into a useReactivity hook that re-renders React components when SignalDB query results change.
+  - property: og:description
+    content: How createUseReactivityHook from @signaldb/react builds a useReactivity hook that re-renders React components when SignalDB query results change.
 - - meta
   - name: description
-    content: How createUseReactivityHook from @signaldb/react turns the effect function of a signal library into a useReactivity hook that re-renders React components when SignalDB query results change.
+    content: How createUseReactivityHook from @signaldb/react builds a useReactivity hook that re-renders React components when SignalDB query results change.
 - - meta
   - name: keywords
     content: SignalDB, React, @signaldb/react, createUseReactivityHook, useReactivity, React hook, reactivity adapter, signals, real-time updates, JavaScript

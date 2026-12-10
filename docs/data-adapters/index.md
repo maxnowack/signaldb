@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/data-adapters/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/data-adapters/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Data Adapters | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how data adapters decide where a SignalDB collection's data operations happen — on the main thread, asynchronously against storage, or in a web worker.
 - - meta
   - name: description

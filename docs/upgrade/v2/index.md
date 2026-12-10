@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/upgrade/v2/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/upgrade/v2/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Upgrade to v2 | SignalDB
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to upgrade your project to SignalDB v2. This guide summarizes breaking changes and shows practical migration steps.
 - - meta
   - name: description

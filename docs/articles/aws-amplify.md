@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/aws-amplify/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/aws-amplify/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Leveraging AWS Amplify with Reactive Databases
 - - meta
-  - name: og:description
+  - property: og:description
     content: Discover how AWS Amplify integrates with reactive databases for real-time updates and scalability in web development.
 - - meta
   - name: description

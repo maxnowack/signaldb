@@ -5,16 +5,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/optimistic-ui/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/optimistic-ui/
 - - meta
-  - name: og:title
+  - property: og:title
     content: 'Optimistic UI: What It Is, Examples and How to Implement It'
 - - meta
-  - name: og:description
+  - property: og:description
     content: What optimistic UI is, with examples, how optimistic updates and rollbacks work, and how to add them with useOptimistic, TanStack Query or a local database.
 - - meta
   - name: description

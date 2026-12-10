@@ -5,16 +5,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/real-time/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/real-time/
 - - meta
-  - name: og:title
+  - property: og:title
     content: 'Real-Time Web Apps: How They Work and How to Build Them'
 - - meta
-  - name: og:description
+  - property: og:description
     content: 'How real-time web apps work (WebSockets, server-sent events, polling) and how a reactive local database like SignalDB keeps the UI in sync with real-time data.'
 - - meta
   - name: description

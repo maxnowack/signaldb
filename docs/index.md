@@ -2,23 +2,23 @@
 layout: home
 
 title: SignalDB
-titleTemplate: reactive local javascript database
+titleTemplate: Reactive Local-First JavaScript Database
 
 head:
 - - link
   - rel: canonical
     href: https://signaldb.js.org/
 - - meta
-  - name: og:type
+  - property: og:type
     content: website
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/
 - - meta
-  - name: og:title
+  - property: og:title
     content: SignalDB - Reactive Local-First JavaScript Database
 - - meta
-  - name: og:description
+  - property: og:description
     content: SignalDB is a reactive, local-first JavaScript database with real-time sync, Optimistic UI and signal-based reactivity.
 - - meta
   - name: description

@@ -4,16 +4,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/guides/react/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/guides/react/
 - - meta
-  - name: og:title
+  - property: og:title
     content: Use SignalDB with React
 - - meta
-  - name: og:description
+  - property: og:description
     content: Learn how to integrate SignalDB with your React project. This guide covers the initial setup and creating reactive components using SignalDB and React hooks.
 - - meta
   - name: description

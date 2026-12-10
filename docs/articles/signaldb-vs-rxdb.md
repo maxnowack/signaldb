@@ -5,16 +5,16 @@ head:
   - rel: canonical
     href: https://signaldb.js.org/signaldb-vs-rxdb/
 - - meta
-  - name: og:type
+  - property: og:type
     content: article
 - - meta
-  - name: og:url
+  - property: og:url
     content: https://signaldb.js.org/signaldb-vs-rxdb/
 - - meta
-  - name: og:title
+  - property: og:title
     content: 'SignalDB vs RxDB: Differences, Code and When to Use Which'
 - - meta
-  - name: og:description
+  - property: og:description
     content: A detailed comparison of SignalDB and RxDB, two local-first JavaScript databases. Reactivity, schemas, storage, sync, licensing and code side by side.
 - - meta
   - name: description
