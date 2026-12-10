@@ -4,7 +4,7 @@ import path from 'path'
 import { createRequire } from 'module'
 import { withMermaid } from 'vitepress-plugin-mermaid'
 import llmstxt from 'vitepress-plugin-llms'
-import type { HeadConfig, PageData } from 'vitepress'
+import type { HeadConfig, PageData, UserConfig } from 'vitepress'
 
 const require = createRequire(import.meta.url)
 const package_ = require('../../packages/base/core/package.json')
@@ -122,8 +122,27 @@ function isNoindexPage(pagePath: string) {
   return noindexPages.some(pattern => pattern.test(normalizedPath))
 }
 
+/**
+ * Applies vitepress-plugin-mermaid without the global `Mermaid` component it
+ * injects into the app entry. That static import pulls mermaid and every
+ * diagram type into the preload list of every page, although only a few pages
+ * have a diagram; the theme registers the component asynchronously instead.
+ * @param config - The VitePress config.
+ * @returns The config with mermaid support.
+ */
+function withLazyMermaid(config: UserConfig) {
+  const result = withMermaid(config)
+  const plugins = result.vite?.plugins ?? []
+  for (const plugin of plugins) {
+    if (plugin && typeof plugin === 'object' && 'name' in plugin && plugin.name === 'vite-plugin-mermaid') {
+      delete plugin.transform
+    }
+  }
+  return result
+}
+
 // https://vitepress.dev/reference/site-config
-export default withMermaid({
+export default withLazyMermaid({
   vite: {
     plugins: [llmstxt(), serveV1DirectoryIndexes()],
   },
