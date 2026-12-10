@@ -34,7 +34,7 @@
     "@commitlint/config-conventional": "21.3.0",
     "@eslint/compat": "^2.1.1",
     "@eslint/js": "^10.0.1",
-    "@rollup/plugin-typescript": "12.3.1",
+    "@rollup/plugin-typescript": "12.4.0",
     "@stylistic/eslint-plugin": "^6.0.0",
     "@typescript-eslint/eslint-plugin": "8.75.0",
     "@typescript-eslint/parser": "8.75.0",
