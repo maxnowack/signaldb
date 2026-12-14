@@ -22,7 +22,7 @@
   },
   "devDependencies": {
     "@types/node": "26.6.11",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "^6.0.0",
     "electron": "^45.0.0",
