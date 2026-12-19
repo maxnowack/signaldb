@@ -177,7 +177,27 @@ export default class Observer<T extends { id: any }> {
     }
   }
 
+  /**
+   * Whether every registered listener skips the result about to be checked, so a comparison would
+   * be made only to tell nobody about it.
+   * @returns `true` while the first result is due and no listener wants to hear about it.
+   */
+  private isFirstResultUnheard() {
+    const isSkipped = ({ options }: { options: { skipInitial?: boolean, isInitial: boolean } }) =>
+      !!options.skipInitial && options.isInitial
+    return !this.hasCheckedResult
+      && Object.values(this.callbacks).every(callbacks => callbacks.every(isSkipped))
+  }
+
   private checkItems(newItems: T[]) {
+    // Every reactive read registers a listener that skips the initial result, on a cursor of its
+    // own, so the first check of a new cursor usually has nobody to tell. Comparing it against the
+    // empty result anyway cost the whole result on every such read; adopting it as the baseline is
+    // all that check has to do.
+    if (this.isFirstResultUnheard()) {
+      this.finishCheck(newItems)
+      return
+    }
     // Derives the change and reports it through the same path a change that arrived ready-made
     // takes. Comparing and then reporting item by item, as this used to, meant the two paths could
     // describe the same change differently — most visibly in how many moves they reported.
