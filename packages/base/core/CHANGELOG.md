@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+* The first read of a new cursor inside a reactive scope no longer compares the whole result against an empty one. Every run of a reactive scope builds new cursors, and their first `fetch()`, `count()` or `isLoading()` registers a listener that skips the initial result, so that comparison told nobody anything. The result is now adopted as the baseline directly whenever no listener wants to hear about it. On 5,000 items a reactive `find().fetch()` through a new cursor took 0.29 ms before and 0.11 ms after (Node 26, default adapter); a consumer with history-sized results read from frequently re-running scopes gains the most. Listeners that do want the initial result are told exactly as before.
+
 ## [2.1.1] - 2026-12-02
 
 ### Fixed
