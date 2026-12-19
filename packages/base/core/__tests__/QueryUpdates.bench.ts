@@ -300,3 +300,23 @@ test('learning what changed in a 5000 item result', async ({ bench }) => {
     }),
   )
 })
+
+test('a reactive read through a new cursor over 5000 items', async ({ bench }) => {
+  // What a reactive scope pays every time it runs again: `find` builds a new cursor, and its first
+  // read registers a dependency on a result nobody has looked at through that cursor yet.
+  const disposers: (() => void)[] = []
+  const reactivity = createReactivityAdapter({
+    create: () => ({ depend: () => {}, notify: () => {} }),
+    isInScope: () => true,
+    onDispose: (dispose) => {
+      disposers.push(dispose)
+    },
+  })
+  const collection = new Collection<BenchItem>('bench-new-cursor', new DefaultDataAdapter(), { reactivity })
+  await Promise.all(buildItems().map(async item => collection.insert(item)))
+
+  await bench('find and fetch', () => {
+    collection.find({}, { sort: { rank: 1 } }).fetch()
+    for (const dispose of disposers.splice(0)) dispose()
+  }).run()
+})
