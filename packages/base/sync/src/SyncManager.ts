@@ -6,7 +6,7 @@ import type {
   Modifier,
   Selector,
 } from '@signaldb/core'
-import { DefaultDataAdapter, Collection, randomId } from '@signaldb/core'
+import { DefaultDataAdapter, Collection, isEqual, randomId, serializeValue } from '@signaldb/core'
 import debounce from './utils/debounce'
 import PromiseQueue from './utils/PromiseQueue'
 import createSignal from './utils/createSignal'
@@ -1075,17 +1075,24 @@ export default class SyncManager<
       // if there are no unsynced changes apply the last snapshot
       // to make sure that collection and snapshot are in sync
 
-      // find all items that are not in the snapshot
-      const nonExistingItemIds = await collection.find({
-        id: { $nin: snapshot.map(item => item.id) },
-      } as Selector<any>, {
-        reactive: false,
-        async: true,
-      }).map(item => item.id) as IdType[]
+      const currentItems = await collection.find({}, { reactive: false, async: true }).fetch()
+      const currentItemsById = new Map(currentItems.map(item => [serializeValue(item.id), item]))
+      const snapshotIds = new Set(snapshot.map(item => serializeValue(item.id)))
+
+      // A write costs a round trip to the storage, so only the items that differ are written. A
+      // transform can hide a difference from us, so its collections are written completely.
+      const { transform, transformAll } = collection['options']
+      const itemsToWrite = transform || transformAll
+        ? snapshot
+        : snapshot.filter(item => !isEqual(currentItemsById.get(serializeValue(item.id)), item))
+      const nonExistingItemIds = currentItems
+        .map(item => item.id as IdType)
+        .filter(id => !snapshotIds.has(serializeValue(id)))
+      if (itemsToWrite.length === 0 && nonExistingItemIds.length === 0) return false
 
       await collection.batch(async () => {
-        // update all items that are in the snapshot
-        await Promise.all(snapshot.map(async (item) => {
+        // update the items that are in the snapshot
+        await Promise.all(itemsToWrite.map(async (item) => {
           this.addRemoteWrite(name, item.id, item)
 
           // replace the item

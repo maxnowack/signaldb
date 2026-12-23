@@ -120,6 +120,64 @@ describe('snapshot reconciliation', () => {
     await expect(collection.find({}, { async: true }).fetch()).resolves.toEqual([])
   })
 
+  it('writes nothing when the pulled data is what the collection holds already', async () => {
+    const items = [{ id: 'one', value: 1 }, { id: 'two', value: 2 }]
+    const { manager, written, removed } = setup({ pull: () => items })
+    await manager.sync('items')
+    expect(written).toEqual(['one', 'two'])
+
+    await manager.sync('items')
+
+    expect(written).toEqual(['one', 'two'])
+    expect(removed).toEqual([])
+  })
+
+  it('writes a changed and a removed item once and leaves the others alone', async () => {
+    let items = [{ id: 'one', value: 1 }, { id: 'two', value: 2 }, { id: 'three', value: 3 }]
+    const { collection, manager, written, removed } = setup({ pull: () => items })
+    await manager.sync('items')
+    written.length = 0
+
+    items = [{ id: 'one', value: 1 }, { id: 'two', value: 20 }]
+    await manager.sync('items')
+
+    expect(written).toEqual(['two'])
+    expect(removed).toEqual(['three'])
+    await expect(collection.find({}, { async: true }).fetch()).resolves.toEqual(items)
+  })
+
+  it('repairs a collection that differs from an unchanged snapshot', async () => {
+    const items = [{ id: 'one', value: 1 }, { id: 'two', value: 2 }]
+    const { collection, manager } = setup({ pull: () => items })
+    await manager.sync('items')
+    await manager.removeCollection('items')
+    await collection.updateOne({ id: 'one' }, { $set: { value: 10 } })
+    await collection.removeOne({ id: 'two' })
+    await collection.insert({ id: 'three', value: 3 })
+    manager.addCollection(collection, { name: 'items' })
+
+    await manager.sync('items')
+
+    await expect(collection.find({}, { async: true, sort: { id: 1 } }).fetch())
+      .resolves.toEqual(items)
+  })
+
+  it('repairs a stored item whose difference a transform hides', async () => {
+    const items = [{ id: 'one', value: 1 }]
+    const { collection, manager, rows } = setup({
+      pull: () => items,
+      transform: item => ({ ...item, value: 1 }),
+    })
+    await manager.sync('items')
+    await manager.removeCollection('items')
+    await collection.updateOne({ id: 'one' }, { $set: { value: 10 } })
+    manager.addCollection(collection, { name: 'items' })
+
+    await manager.sync('items')
+
+    expect(rows.get('one')).toEqual({ id: 'one', value: 1 })
+  })
+
   it('pushes a local change whose write is still on its way during a sync', async () => {
     const server = new Map([['one', { id: 'one', value: 1 }]])
     const slow = Promise.withResolvers<void>()
