@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+* A local change of an item is no longer lost when a sync writes the same item before the storage has confirmed the local write. The sync used to recognize its own writes by the item's id, so it took the local change for the one it had just made and never pushed it. With a storage that writes one after the other, such as SQLite, this could hit any change made while a sync was applying its data, typically right after the app started.
 * `dispose()` now runs the cleanup function that `registerRemoteChange` returned for each collection, as `pauseSync`, `pauseAll` and `removeCollection` already did. Before, a WebSocket subscription or polling interval registered there kept running after `dispose()`; you no longer need to call `pauseAll()` first. A cleanup that throws is reported to `onError` and doesn't keep the other cleanups from running.
 
 ## [2.1.0] - 2026-12-02

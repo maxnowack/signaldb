@@ -113,6 +113,7 @@ export default class SyncManager<
   protected syncOperations: Collection<SyncOperation, string>
   protected scheduledPushes: Set<string> = new Set()
   protected remoteChanges = new Map<string, Map<IdType, Set<Change['type']>>>()
+  protected remoteUpdates = new WeakSet<object>()
   protected syncQueues: Map<string, PromiseQueue> = new Map()
   protected collectionsReady: Promise<void>
   protected isDisposed = false
@@ -568,8 +569,10 @@ export default class SyncManager<
     const onChanged: SyncListeners<CollectionItem, IdType>['changed'] = ({ id }, modifier) => {
       if (this.isDisposed) return
       const data = { id, modifier }
-      // skip the change if it was a remote change
-      if (consumeRemoteChange('update', id)) {
+      // Skip the change if it was a remote change. The id alone doesn't tell: a local change of the
+      // same item may still have been on its way to the storage when the remote one was written.
+      if (this.remoteUpdates.delete(modifier.$set ?? modifier)) {
+        consumeRemoteChange('insert', id)
         return
       }
       void persistChange({
@@ -641,6 +644,17 @@ export default class SyncManager<
       collectionChanges.set(id, pendingTypes)
     }
     for (const type of types) pendingTypes.add(type)
+  }
+
+  /**
+   * Tracks a remote write that inserts the item or, if it exists already, updates it.
+   * @param collectionName - The collection receiving the write.
+   * @param id - The ID of the remote item.
+   * @param written - The object handed to the collection, which its `changed` event passes on.
+   */
+  protected addRemoteWrite(collectionName: string, id: IdType, written: object) {
+    this.addRemoteChanges(collectionName, id, 'insert')
+    this.remoteUpdates.add(written)
   }
 
   protected flushScheduledPushes() {
@@ -994,15 +1008,13 @@ export default class SyncManager<
         async: true,
       }).fetch(),
       insert: async (item) => {
-        // add multiple remote changes as we don't know if the item will be updated or inserted during replace
-        this.addRemoteChanges(name, item.id, 'insert', 'update')
+        this.addRemoteWrite(name, item.id, item)
 
         // replace the item
         await collection.replaceOne({ id: item.id } as Selector<any>, item, { upsert: true })
       },
       update: async (itemId, modifier) => {
-        // add multiple remote changes as we don't know if the item will be updated or inserted during replace
-        this.addRemoteChanges(name, itemId, 'insert', 'update')
+        this.addRemoteWrite(name, itemId, modifier.$set ?? modifier)
 
         await collection.updateOne({ id: itemId } as Selector<any>, {
           ...modifier,
@@ -1074,8 +1086,7 @@ export default class SyncManager<
       await collection.batch(async () => {
         // update all items that are in the snapshot
         await Promise.all(snapshot.map(async (item) => {
-          // add multiple remote changes as we don't know if the item will be updated or inserted during replace
-          this.addRemoteChanges(name, item.id, 'insert', 'update')
+          this.addRemoteWrite(name, item.id, item)
 
           // replace the item
           await collection.replaceOne({ id: item.id } as Selector<any>, item, { upsert: true })
