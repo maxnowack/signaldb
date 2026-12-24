@@ -6,7 +6,7 @@ import type {
   Modifier,
   Selector,
 } from '@signaldb/core'
-import { DefaultDataAdapter, Collection, randomId } from '@signaldb/core'
+import { DefaultDataAdapter, Collection, isEqual, randomId, serializeValue } from '@signaldb/core'
 import debounce from './utils/debounce'
 import PromiseQueue from './utils/PromiseQueue'
 import createSignal from './utils/createSignal'
@@ -113,6 +113,7 @@ export default class SyncManager<
   protected syncOperations: Collection<SyncOperation, string>
   protected scheduledPushes: Set<string> = new Set()
   protected remoteChanges = new Map<string, Map<IdType, Set<Change['type']>>>()
+  protected remoteUpdates = new WeakSet<object>()
   protected syncQueues: Map<string, PromiseQueue> = new Map()
   protected collectionsReady: Promise<void>
   protected isDisposed = false
@@ -568,8 +569,10 @@ export default class SyncManager<
     const onChanged: SyncListeners<CollectionItem, IdType>['changed'] = ({ id }, modifier) => {
       if (this.isDisposed) return
       const data = { id, modifier }
-      // skip the change if it was a remote change
-      if (consumeRemoteChange('update', id)) {
+      // Skip the change if it was a remote change. The id alone doesn't tell: a local change of the
+      // same item may still have been on its way to the storage when the remote one was written.
+      if (this.remoteUpdates.delete(modifier.$set ?? modifier)) {
+        consumeRemoteChange('insert', id)
         return
       }
       void persistChange({
@@ -641,6 +644,17 @@ export default class SyncManager<
       collectionChanges.set(id, pendingTypes)
     }
     for (const type of types) pendingTypes.add(type)
+  }
+
+  /**
+   * Tracks a remote write that inserts the item or, if it exists already, updates it.
+   * @param collectionName - The collection receiving the write.
+   * @param id - The ID of the remote item.
+   * @param written - The object handed to the collection, which its `changed` event passes on.
+   */
+  protected addRemoteWrite(collectionName: string, id: IdType, written: object) {
+    this.addRemoteChanges(collectionName, id, 'insert')
+    this.remoteUpdates.add(written)
   }
 
   protected flushScheduledPushes() {
@@ -994,15 +1008,13 @@ export default class SyncManager<
         async: true,
       }).fetch(),
       insert: async (item) => {
-        // add multiple remote changes as we don't know if the item will be updated or inserted during replace
-        this.addRemoteChanges(name, item.id, 'insert', 'update')
+        this.addRemoteWrite(name, item.id, item)
 
         // replace the item
         await collection.replaceOne({ id: item.id } as Selector<any>, item, { upsert: true })
       },
       update: async (itemId, modifier) => {
-        // add multiple remote changes as we don't know if the item will be updated or inserted during replace
-        this.addRemoteChanges(name, itemId, 'insert', 'update')
+        this.addRemoteWrite(name, itemId, modifier.$set ?? modifier)
 
         await collection.updateOne({ id: itemId } as Selector<any>, {
           ...modifier,
@@ -1063,19 +1075,25 @@ export default class SyncManager<
       // if there are no unsynced changes apply the last snapshot
       // to make sure that collection and snapshot are in sync
 
-      // find all items that are not in the snapshot
-      const nonExistingItemIds = await collection.find({
-        id: { $nin: snapshot.map(item => item.id) },
-      } as Selector<any>, {
-        reactive: false,
-        async: true,
-      }).map(item => item.id) as IdType[]
+      const currentItems = await collection.find({}, { reactive: false, async: true }).fetch()
+      const currentItemsById = new Map(currentItems.map(item => [serializeValue(item.id), item]))
+      const snapshotIds = new Set(snapshot.map(item => serializeValue(item.id)))
+
+      // A write costs a round trip to the storage, so only the items that differ are written. A
+      // transform can hide a difference from us, so its collections are written completely.
+      const { transform, transformAll } = collection['options']
+      const itemsToWrite = transform || transformAll
+        ? snapshot
+        : snapshot.filter(item => !isEqual(currentItemsById.get(serializeValue(item.id)), item))
+      const nonExistingItemIds = currentItems
+        .map(item => item.id as IdType)
+        .filter(id => !snapshotIds.has(serializeValue(id)))
+      if (itemsToWrite.length === 0 && nonExistingItemIds.length === 0) return false
 
       await collection.batch(async () => {
-        // update all items that are in the snapshot
-        await Promise.all(snapshot.map(async (item) => {
-          // add multiple remote changes as we don't know if the item will be updated or inserted during replace
-          this.addRemoteChanges(name, item.id, 'insert', 'update')
+        // update the items that are in the snapshot
+        await Promise.all(itemsToWrite.map(async (item) => {
+          this.addRemoteWrite(name, item.id, item)
 
           // replace the item
           await collection.replaceOne({ id: item.id } as Selector<any>, item, { upsert: true })
