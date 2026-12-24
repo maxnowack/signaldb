@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-24
+
 ### Fixed
 
 * A sync only writes the items that differ from what the collection holds. Before, it replaced every item after every sync, changed or not, and each replacement was a write of its own: a collection of 3,000 unchanged items meant 3,000 storage writes after each app start, and a local change waited behind them before a query showed it. Syncing 5,000 unchanged items in memory went from 108 ms to 10 ms (five samples); with a persistent storage the saving is one write per unchanged item. Collections with a `transform` or `transformAll` are still written completely, because a transform can hide a difference from the sync manager.
