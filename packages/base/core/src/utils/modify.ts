@@ -17,18 +17,6 @@ function hasOnlyTopLevelSet(
 }
 
 /**
- * Copies a value one level deep, as mingo does with the values it sets.
- * @param value - The value to copy.
- * @returns The copy, or the value itself if it is neither a date, an array nor a plain object.
- */
-function copyValue(value: unknown): unknown {
-  if (value instanceof Date) return new Date(value)
-  if (Array.isArray(value)) return [...(value as unknown[])]
-  if (value != null && Object.getPrototypeOf(value) === Object.prototype) return { ...value }
-  return value
-}
-
-/**
  * Applies a modifier to an object and returns a new modified object; the original is left
  * untouched. Update operators (`$set`, `$inc`, …) are applied with mingo. A modifier without any
  * operator is a replacement and is returned as the result itself.
@@ -58,7 +46,7 @@ export default function modify<T extends Record<string, any>>(
     const fields = Object.entries(modifier.$set)
     for (const [key, value] of fields) {
       if (value === undefined && !Object.hasOwn(target, key)) continue
-      target[key] = copyValue(value)
+      target[key] = deepClone(value)
     }
     return clonedItem
   }

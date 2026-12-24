@@ -44,13 +44,16 @@ describe('modify', () => {
     expect(item).toStrictEqual({ a: 1, list: [0], nested: { kept: false } })
   })
 
-  it('does not share set arrays, objects and dates with the modifier', () => {
-    const $set = { list: [1], nested: { a: 1 }, date: new Date(5) }
+  it('does not share set values with the modifier, at any depth', () => {
+    const $set = { list: [{ a: 1 }], nested: { a: { b: 1 } }, date: new Date(5), pattern: /x/i }
     const result = modify({}, { $set }) as typeof $set
     expect(result).toEqual($set)
     expect(result.list).not.toBe($set.list)
     expect(result.nested).not.toBe($set.nested)
+    expect(result.list[0]).not.toBe($set.list[0])
+    expect(result.nested.a).not.toBe($set.nested.a)
     expect(result.date).not.toBe($set.date)
+    expect(result.pattern).not.toBe($set.pattern)
   })
 
   it('still resolves paths and combines operators', () => {
