@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+* Updates that only `$set` top-level fields are much cheaper. Every update used to rebuild all of mingo's operator tables, even for a plain assignment. A sync writes each changed item with such an update, so a sync that changes many items at once now blocks the thread for a fraction of the time: with about 3,000 changed items and three live queries over all of them, the longest pause fell from about 300 ms to about 100 ms (Node 24, default adapter). The values are now copied deeply, so nested arrays and objects are no longer shared with the modifier either. Updates with field paths (`'a.b'`) or other operators are unchanged.
+
 ## [2.1.2] - 2026-12-24
 
 ### Changed
